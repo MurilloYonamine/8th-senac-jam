@@ -4,7 +4,7 @@
     "EnableGameObjectMainIcon": true,
     "EnableGameObjectComponentIcons": false,
     "EnableHierarchyTree": true,
-    "EnableGameObjectTag": true,
+    "EnableGameObjectTag": false,
     "EnableGameObjectLayer": true,
     "EnableHierarchyRows": true,
     "EnableHierarchyLines": true,

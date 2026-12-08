@@ -1,0 +1,345 @@
+/*
+ * Author: Murillo Gomes Yonamine
+ * Date: 08/12/2026
+ * Description: Coordena câmeras fixas, zonas e split-screen contextual.
+ */
+using System;
+using System.Collections.Generic;
+using DG.Tweening;
+using SenacJam.Core.Events;
+using SenacJam.Core.Services.Pause;
+using SenacJam.Core.Services.ServiceLocator;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SenacJam.Gameplay.CameraSystem
+{
+    [DisallowMultipleComponent]
+    public sealed class CameraService : MonoBehaviour, ICameraService, IPausable
+    {
+        [Header("Saídas")]
+        [SerializeField] private Camera outputCameraA;
+        [SerializeField] private Camera outputCameraV;
+        [SerializeField] private CinemachineBrain brainA;
+        [SerializeField] private CinemachineBrain brainV;
+        [SerializeField] private AudioListener audioListenerA;
+        [SerializeField] private Canvas splitCanvas;
+        [SerializeField] private RectTransform splitDivider;
+
+        [Header("Participantes")]
+        [SerializeField] private CameraSubject subjectA;
+        [SerializeField] private CameraSubject subjectV;
+        [SerializeField] private bool startCombined;
+
+        [Header("Transição")]
+        [SerializeField, Min(0f)] private float splitTransitionDuration = 0.35f;
+        [SerializeField, Min(0f)] private float mergeDelay;
+        [SerializeField] private Ease transitionEase = Ease.InOutCubic;
+        [SerializeField] private float dividerWidth = 2f;
+
+        [Header("Zonas")]
+        [SerializeField] private CameraZone[] zones = Array.Empty<CameraZone>();
+        [SerializeField, Min(0.02f)] private float zoneEvaluationInterval = 0.12f;
+        [SerializeField, Min(0f)] private float borderGraceDistance = 0.15f;
+
+        private readonly List<CameraSubject> _registeredSubjects = new List<CameraSubject>();
+        private CameraZone _lastZoneA;
+        private CameraZone _lastZoneV;
+        private float _nextZoneEvaluation;
+        private bool _combined;
+        private bool _paused;
+        private Sequence _viewportTransition;
+        private CameraViewMode _currentMode = CameraViewMode.Shared;
+
+        public CameraViewMode CurrentMode => _currentMode;
+        public CameraZone CurrentZoneA => _lastZoneA;
+        public CameraZone CurrentZoneV => _lastZoneV;
+
+        private void Awake()
+        {
+            ServiceLocator.Register<ICameraService>(this, replaceExisting: true);
+
+            if (zones == null || zones.Length == 0)
+                zones = GetComponentsInChildren<CameraZone>(includeInactive: true);
+
+            if (subjectA != null) RegisterSubject(subjectA);
+            if (subjectV != null) RegisterSubject(subjectV);
+
+            if (ServiceLocator.TryGet(out IPauseService pauseService))
+                pauseService.Register(this);
+        }
+
+        private void Start()
+        {
+            ConfigureBrain(brainA);
+            ConfigureBrain(brainV);
+            ConfigureOutputCameras();
+
+            _combined = startCombined;
+            EvaluateZones(force: true);
+        }
+
+        private void Update()
+        {
+            if (_paused || Time.unscaledTime < _nextZoneEvaluation)
+                return;
+
+            _nextZoneEvaluation = Time.unscaledTime + zoneEvaluationInterval;
+            EvaluateZones(force: false);
+        }
+
+        private void OnDestroy()
+        {
+            if (ServiceLocator.TryGet(out IPauseService pauseService))
+                pauseService.Unregister(this);
+
+            if (ServiceLocator.TryGet(out ICameraService cameraService) && ReferenceEquals(cameraService, this))
+                ServiceLocator.Unregister<ICameraService>();
+
+            _viewportTransition?.Kill();
+        }
+
+        public void RegisterSubject(CameraSubject subject)
+        {
+            if (subject == null || _registeredSubjects.Contains(subject))
+                return;
+
+            _registeredSubjects.Add(subject);
+            if (subject.Slot == CameraRobotSlot.A) subjectA = subject;
+            else subjectV = subject;
+        }
+
+        public void UnregisterSubject(CameraSubject subject)
+        {
+            if (subject == null) return;
+            _registeredSubjects.Remove(subject);
+            if (ReferenceEquals(subjectA, subject)) subjectA = null;
+            if (ReferenceEquals(subjectV, subject)) subjectV = null;
+        }
+
+        public void SetSubject(CameraRobotSlot slot, Transform subject)
+        {
+            CameraSubject marker = subject != null ? subject.GetComponent<CameraSubject>() : null;
+            if (marker == null && subject != null)
+                marker = subject.gameObject.AddComponent<CameraSubject>();
+
+            if (marker == null) return;
+            marker.SetSlot(slot);
+            RegisterSubject(marker);
+        }
+
+        public void SetCombined(bool combined)
+        {
+            if (_combined == combined) return;
+            _combined = combined;
+            EvaluateZones(force: true);
+        }
+
+        public void OnPause()
+        {
+            _paused = true;
+            _viewportTransition?.Pause();
+        }
+
+        public void OnResume()
+        {
+            _paused = false;
+            _viewportTransition?.Play();
+        }
+
+        private void EvaluateZones(bool force)
+        {
+            CameraZone resolvedA = ResolveZone(subjectA, _lastZoneA);
+            CameraZone resolvedV = ResolveZone(subjectV, _lastZoneV);
+
+            if (!force && resolvedA == _lastZoneA && resolvedV == _lastZoneV)
+                return;
+
+            _lastZoneA = resolvedA ?? _lastZoneA;
+            _lastZoneV = resolvedV ?? _lastZoneV;
+            CameraViewMode nextMode = ResolveMode();
+            ApplyComposition(nextMode);
+        }
+
+        private CameraViewMode ResolveMode()
+        {
+            if (_combined || (subjectA != null && subjectA.IsCombined) || (subjectV != null && subjectV.IsCombined))
+                return CameraViewMode.Combined;
+
+            if (_lastZoneA == null || _lastZoneV == null || ReferenceEquals(_lastZoneA, _lastZoneV))
+                return CameraViewMode.Shared;
+
+            return CameraViewMode.Split;
+        }
+
+        private CameraZone ResolveZone(CameraSubject subject, CameraZone lastZone)
+        {
+            if (subject == null)
+                return lastZone;
+
+            CameraZone best = null;
+            for (int i = 0; i < zones.Length; i++)
+            {
+                CameraZone candidate = zones[i];
+                if (candidate == null || !candidate.Contains(subject.transform.position))
+                    continue;
+
+                if (best == null || candidate.Priority > best.Priority)
+                {
+                    best = candidate;
+                }
+                else if (candidate.Priority == best.Priority && ReferenceEquals(candidate, lastZone))
+                {
+                    best = candidate;
+                }
+            }
+
+            if (best != null) return best;
+
+            if (lastZone != null && lastZone.DetectionVolume != null)
+            {
+                Bounds expanded = lastZone.DetectionVolume.bounds;
+                expanded.Expand(borderGraceDistance * 2f);
+                if (expanded.Contains(subject.transform.position))
+                    return lastZone;
+            }
+
+            return lastZone;
+        }
+
+        private void ApplyComposition(CameraViewMode nextMode)
+        {
+            CameraViewMode previous = _currentMode;
+            _currentMode = nextMode;
+
+            CinemachineCamera activeA = GetCamera(_lastZoneA, nextMode, CameraRobotSlot.A);
+            CinemachineCamera activeV = GetCamera(_lastZoneV, nextMode, CameraRobotSlot.V);
+            DisableAllZoneCameras();
+
+            if (activeA != null)
+            {
+                activeA.OutputChannel = nextMode == CameraViewMode.Split
+                    ? OutputChannels.Channel01
+                    : OutputChannels.Default;
+                activeA.Priority = 100;
+                activeA.gameObject.SetActive(true);
+            }
+
+            if (nextMode == CameraViewMode.Split && activeV != null)
+            {
+                activeV.OutputChannel = OutputChannels.Channel02;
+                activeV.Priority = 100;
+                activeV.gameObject.SetActive(true);
+            }
+
+            bool split = nextMode == CameraViewMode.Split;
+            AnimateViewports(split);
+            PublishModeChanged(previous, nextMode);
+        }
+
+        private CinemachineCamera GetCamera(CameraZone zone, CameraViewMode mode, CameraRobotSlot slot)
+        {
+            if (zone == null) return null;
+            if (mode == CameraViewMode.Split)
+                return slot == CameraRobotSlot.A ? zone.SplitCameraA : zone.SplitCameraV;
+            return zone.SharedCamera;
+        }
+
+        private void DisableAllZoneCameras()
+        {
+            for (int i = 0; i < zones.Length; i++)
+            {
+                CameraZone zone = zones[i];
+                if (zone == null) continue;
+                if (zone.SharedCamera != null) zone.SharedCamera.gameObject.SetActive(false);
+                if (zone.SplitCameraA != null) zone.SplitCameraA.gameObject.SetActive(false);
+                if (zone.SplitCameraV != null) zone.SplitCameraV.gameObject.SetActive(false);
+            }
+        }
+
+        private void ConfigureBrain(CinemachineBrain brain)
+        {
+            if (brain == null) return;
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+        }
+
+        private void ConfigureOutputCameras()
+        {
+            if (outputCameraA != null)
+            {
+                outputCameraA.rect = new Rect(0f, 0f, 1f, 1f);
+                if (brainA == null) brainA = outputCameraA.GetComponent<CinemachineBrain>();
+                if (audioListenerA == null) audioListenerA = outputCameraA.GetComponent<AudioListener>();
+            }
+
+            if (outputCameraV != null)
+            {
+                outputCameraV.rect = new Rect(1f, 0f, 0f, 1f);
+                outputCameraV.gameObject.SetActive(false);
+                if (brainV == null) brainV = outputCameraV.GetComponent<CinemachineBrain>();
+                AudioListener listener = outputCameraV.GetComponent<AudioListener>();
+                if (listener != null) listener.enabled = false;
+            }
+        }
+
+        private void AnimateViewports(bool split)
+        {
+            if (outputCameraA == null) return;
+
+            _viewportTransition?.Kill();
+            float duration = splitTransitionDuration;
+            Rect targetA = split ? new Rect(0f, 0f, 0.5f, 1f) : new Rect(0f, 0f, 1f, 1f);
+            Rect targetV = new Rect(0.5f, 0f, 0.5f, 1f);
+            bool shouldShowV = split && outputCameraV != null;
+
+            if (shouldShowV)
+                outputCameraV.gameObject.SetActive(true);
+
+            if (splitCanvas != null)
+                splitCanvas.gameObject.SetActive(split);
+
+            _viewportTransition = DOTween.Sequence().SetUpdate(true);
+            _viewportTransition.Join(DOTween.To(
+                () => outputCameraA.rect,
+                value => outputCameraA.rect = value,
+                targetA,
+                duration).SetEase(transitionEase));
+
+            if (shouldShowV)
+            {
+                _viewportTransition.Join(DOTween.To(
+                    () => outputCameraV.rect,
+                    value => outputCameraV.rect = value,
+                    targetV,
+                    duration).SetEase(transitionEase));
+            }
+
+            if (splitDivider != null)
+            {
+                _viewportTransition.Join(DOTween.To(
+                    () => splitDivider.sizeDelta.x,
+                    value => splitDivider.sizeDelta = new Vector2(value, splitDivider.sizeDelta.y),
+                    split ? dividerWidth : 0f,
+                    duration).SetEase(transitionEase));
+            }
+
+            if (!split && mergeDelay > 0f)
+                _viewportTransition.AppendInterval(mergeDelay);
+
+            _viewportTransition.OnComplete(() =>
+            {
+                if (!shouldShowV && outputCameraV != null)
+                    outputCameraV.gameObject.SetActive(false);
+            });
+        }
+
+        private void PublishModeChanged(CameraViewMode previous, CameraViewMode next)
+        {
+            if (previous == next || !ServiceLocator.TryGet(out IEventBus eventBus))
+                return;
+
+            eventBus.Publish(new CameraModeChangedEvent(previous, next));
+        }
+    }
+}

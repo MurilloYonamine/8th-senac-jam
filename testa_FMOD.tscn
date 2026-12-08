@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://bb6qyxm6bfmwg"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_a8ku5"]
+
+[node name="Node3D" type="Node3D" unique_id=1166755353]
+
+[node name="FmodBankLoader" type="FmodBankLoader" parent="." unique_id=524860507]
+bank_paths = ["res://FMODBank/Desktop/Master.bank", "res://FMODBank/Desktop/SFX.bank"]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1388625481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7905611)
+
+[node name="FmodListener3D" type="FmodListener3D" parent="Camera3D" unique_id=1293316995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.85485077)
+
+[node name="CSGMesh3D" type="CSGMesh3D" parent="." unique_id=590796379]
+mesh = SubResource("BoxMesh_a8ku5")
+
+[node name="FmodEventEmitter3D" type="FmodEventEmitter3D" parent="CSGMesh3D" unique_id=80041228]
+event_name = "event:/jaera"
+event_guid = "{d7321454-29d8-472d-81ff-1346f228c402}"

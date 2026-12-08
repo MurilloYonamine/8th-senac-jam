@@ -1,0 +1,17 @@
+# Unity-generated and user-local data; searchable explicitly if a task requires it.
+Library/
+Temp/
+Logs/
+Obj/
+Builds/
+UserSettings/
+
+# Unity metadata and large serialized editor assets are not broad-text-search targets.
+*.meta
+*.unity
+*.prefab
+*.asset
+*.mat
+*.anim
+*.controller
+*.pyscene

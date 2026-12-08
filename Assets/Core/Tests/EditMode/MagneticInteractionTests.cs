@@ -26,6 +26,7 @@ namespace SenacJam.Core.Tests.EditMode
         public void MatchingColorsCanInteract()
         {
             Assert.IsTrue(MagneticColorRules.CanInteract(MagneticColor.Red, MagneticColor.Red));
+            Assert.IsTrue(MagneticColorRules.CanInteract(MagneticColor.Purple, MagneticColor.Purple));
             Assert.IsFalse(MagneticColorRules.CanInteract(MagneticColor.Red, MagneticColor.Blue));
             Assert.IsFalse(MagneticColorRules.CanInteract(MagneticColor.None, MagneticColor.None));
         }

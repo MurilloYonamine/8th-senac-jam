@@ -1,21 +1,35 @@
 [gd_scene format=3 uid="uid://bb6qyxm6bfmwg"]
 
+[ext_resource type="Script" uid="uid://b8vylyjmp1jt1" path="res://character_body_3d.gd" id="1_a6f0c"]
+
 [sub_resource type="BoxMesh" id="BoxMesh_a8ku5"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_a8ku5"]
 
 [node name="Node3D" type="Node3D" unique_id=1166755353]
 
 [node name="FmodBankLoader" type="FmodBankLoader" parent="." unique_id=524860507]
 bank_paths = ["res://FMODBank/Desktop/Master.bank", "res://FMODBank/Desktop/SFX.bank"]
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=1388625481]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7905611)
-
-[node name="FmodListener3D" type="FmodListener3D" parent="Camera3D" unique_id=1293316995]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.85485077)
-
 [node name="CSGMesh3D" type="CSGMesh3D" parent="." unique_id=590796379]
+transform = Transform3D(5.8262415, 0, 0, 0, 0.4, 0, 0, 0, 6.189355, -0.0047629476, -0.0056989193, 0.007663727)
+use_collision = true
 mesh = SubResource("BoxMesh_a8ku5")
 
-[node name="FmodEventEmitter3D" type="FmodEventEmitter3D" parent="CSGMesh3D" unique_id=80041228]
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=2047814430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61731267, 2.1853573, 0)
+script = ExtResource("1_a6f0c")
+
+[node name="Camera3D" type="Camera3D" parent="CharacterBody3D" unique_id=1388625481]
+transform = Transform3D(1, 0, 0, 0, 0.27836734, 0, 0, 0, 1, 0, 1.7579737, 0)
+
+[node name="FmodListener3D" type="FmodListener3D" parent="CharacterBody3D/Camera3D" unique_id=1293316995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.85485077)
+
+[node name="FmodEventEmitter3D" type="FmodEventEmitter3D" parent="CharacterBody3D" unique_id=80041228]
 event_name = "event:/jaera"
 event_guid = "{d7321454-29d8-472d-81ff-1346f228c402}"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.7905611)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=2021937715]
+shape = SubResource("CapsuleShape3D_a8ku5")

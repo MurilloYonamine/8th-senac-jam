@@ -11,6 +11,7 @@ namespace SenacJam.Gameplay.Magnetic
     {
         private const int RingPointCount = 32;
         private const int DefaultLinePointCount = 18;
+        private const float MinSegmentSqrMagnitude = 0.000000000001f;
 
         private enum VisualState
         {
@@ -47,12 +48,15 @@ namespace SenacJam.Gameplay.Magnetic
 
         private LineRenderer[] _fieldLines;
         private Vector3[][] _fieldLinePoints;
+        private Vector3[] _availabilityRingPoints;
+        private Vector3[] _pulseRingPoints;
         private LineRenderer _availabilityRing;
         private LineRenderer _pulseRing;
         private ParticleSystem _fieldParticles;
         private ParticleSystem _orbitParticles;
         private Light _flashLight;
         private Material _runtimeMaterial;
+        private bool _ownsRuntimeMaterial;
         private MaterialPropertyBlock _propertyBlock;
         private MagneticInteractionTarget _availableTarget;
         private Transform _target;
@@ -78,7 +82,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (interactor != null)
                 interactor.InteractionSucceeded -= OnInteractionSucceeded;
 
-            if (_runtimeMaterial != null)
+            if (_ownsRuntimeMaterial && _runtimeMaterial != null)
                 Destroy(_runtimeMaterial);
         }
 
@@ -115,7 +119,8 @@ namespace SenacJam.Gameplay.Magnetic
             _target = target != null ? target.transform : null;
             _magneticColor = target != null ? target.RequiredColor : MagneticColor.None;
             _state = target != null && target.IsAvailable ? VisualState.Available : VisualState.Hidden;
-            _availabilityRing.enabled = _state == VisualState.Available;
+            _availabilityRing.enabled = false;
+            StopPulse();
             if (_state == VisualState.Available)
                 SetVisualColor(GetColor(_magneticColor));
             SetParticlesPlaying(false);
@@ -133,9 +138,11 @@ namespace SenacJam.Gameplay.Magnetic
             _magneticColor = magneticColor;
             _state = VisualState.Active;
             _availabilityRing.enabled = false;
+            SetFieldEnabled(false);
+            SetParticlesPlaying(false);
+            StopPulse();
             SetVisualColor(GetColor(magneticColor));
-            SetFieldEnabled(true);
-            SetParticlesPlaying(true);
+            SetLineAlpha(1f);
             TriggerPulse();
         }
 
@@ -152,9 +159,8 @@ namespace SenacJam.Gameplay.Magnetic
         public void TriggerPulse()
         {
             _pulseTimer = 0f;
-            _pulseRing.enabled = true;
-            _flashLight.enabled = true;
-            _flashLight.intensity = emissionIntensity;
+            _pulseRing.enabled = false;
+            _flashLight.enabled = false;
         }
 
         private void OnInteractionSucceeded(MagneticInteractionTarget target)
@@ -170,30 +176,72 @@ namespace SenacJam.Gameplay.Magnetic
                 return;
             }
 
-            UpdateRing(_availabilityRing, _availableTarget.transform.position, 0.65f, 0.8f, 0f);
+            UpdateRing(_availabilityRing, _availabilityRingPoints,
+                _availableTarget.transform.position, 0.65f, 0.8f, 0f);
         }
 
         private void UpdateField()
         {
+            UpdatePulse();
+
+            if (_source == null || _target == null)
+            {
+                DisableField();
+                return;
+            }
+
             Vector3 start = _source.position;
             Vector3 end = _target.position;
             Vector3 direction = end - start;
-            float distance = direction.magnitude;
-            if (distance <= Mathf.Epsilon)
+            float distanceSqrMagnitude = direction.sqrMagnitude;
+            if (!IsFinite(start) || !IsFinite(end) || !IsFinite(direction) ||
+                !IsFinite(distanceSqrMagnitude) || distanceSqrMagnitude <= MinSegmentSqrMagnitude)
+            {
+                DisableField();
                 return;
+            }
 
+            float distance = Mathf.Sqrt(distanceSqrMagnitude);
             direction /= distance;
+            float directionSqrMagnitude = direction.sqrMagnitude;
+            if (!IsFinite(direction) || !IsFinite(directionSqrMagnitude) ||
+                Mathf.Abs(directionSqrMagnitude - 1f) > 0.0001f)
+            {
+                DisableField();
+                return;
+            }
+
             Vector3 side = Vector3.Cross(direction, Vector3.up);
-            if (side.sqrMagnitude < 0.001f)
+            float sideSqrMagnitude = side.sqrMagnitude;
+            if (!IsFinite(sideSqrMagnitude) || sideSqrMagnitude <= MinSegmentSqrMagnitude)
+            {
                 side = Vector3.Cross(direction, Vector3.right);
-            side.Normalize();
-            Vector3 binormal = Vector3.Cross(direction, side).normalized;
+                sideSqrMagnitude = side.sqrMagnitude;
+            }
+
+            if (!IsFinite(sideSqrMagnitude) || sideSqrMagnitude <= MinSegmentSqrMagnitude)
+            {
+                DisableField();
+                return;
+            }
+
+            side /= Mathf.Sqrt(sideSqrMagnitude);
+            Vector3 binormal = Vector3.Cross(direction, side);
+            float binormalSqrMagnitude = binormal.sqrMagnitude;
+            if (!IsFinite(binormalSqrMagnitude) || binormalSqrMagnitude <= MinSegmentSqrMagnitude)
+            {
+                DisableField();
+                return;
+            }
+
+            binormal /= Mathf.Sqrt(binormalSqrMagnitude);
             float phase = Time.time * waveSpeed;
 
             for (int lineIndex = 0; lineIndex < _fieldLines.Length; lineIndex++)
             {
                 float angle = (lineIndex / (float)_fieldLines.Length) * Mathf.PI * 2f;
                 Vector3 radial = side * Mathf.Cos(angle) + binormal * Mathf.Sin(angle);
+                Vector3 previousPoint = Vector3.zero;
 
                 for (int pointIndex = 0; pointIndex < linePointCount; pointIndex++)
                 {
@@ -203,15 +251,27 @@ namespace SenacJam.Gameplay.Magnetic
                     Vector3 point = Vector3.Lerp(start, end, normalized);
                     point += radial * envelope * (curvature / _fieldLines.Length);
                     point += binormal * wave * envelope * waveAmplitude;
-                    _fieldLinePoints[lineIndex][pointIndex] = point;
-                }
+                    if (!IsFinite(point) ||
+                        (pointIndex > 0 && !HasValidSegment(previousPoint, point)))
+                    {
+                        DisableField();
+                        return;
+                    }
 
+                    _fieldLinePoints[lineIndex][pointIndex] = point;
+                    previousPoint = point;
+                }
+            }
+
+            for (int lineIndex = 0; lineIndex < _fieldLines.Length; lineIndex++)
+            {
                 _fieldLines[lineIndex].SetPositions(_fieldLinePoints[lineIndex]);
+                _fieldLines[lineIndex].enabled = true;
             }
 
             _fieldParticles.transform.SetPositionAndRotation(start, Quaternion.LookRotation(direction));
             _orbitParticles.transform.position = end;
-            UpdatePulse();
+            SetParticlesPlaying(true);
         }
 
         private void UpdatePulse()
@@ -219,18 +279,33 @@ namespace SenacJam.Gameplay.Magnetic
             if (_pulseTimer < 0f)
                 return;
 
+            if (_source == null)
+            {
+                StopPulse();
+                return;
+            }
+
             _pulseTimer += Time.deltaTime;
             float normalized = Mathf.Clamp01(_pulseTimer / activationPulseDuration);
-            UpdateRing(_pulseRing, _source.position, Mathf.Lerp(0.1f, 1.4f, normalized), 1f - normalized, 0f);
+            if (!UpdateRing(_pulseRing, _pulseRingPoints, _source.position,
+                Mathf.Lerp(0.1f, 1.4f, normalized), 1f - normalized, 0f))
+            {
+                StopPulse();
+                return;
+            }
 
             _flashLight.transform.position = _source.position;
             _flashLight.intensity = Mathf.Lerp(emissionIntensity, 0f, normalized);
+            _flashLight.enabled = normalized < 1f;
             if (normalized >= 1f)
-            {
-                _pulseTimer = -1f;
-                _pulseRing.enabled = false;
-                _flashLight.enabled = false;
-            }
+                StopPulse();
+        }
+
+        private void StopPulse()
+        {
+            _pulseTimer = -1f;
+            _pulseRing.enabled = false;
+            _flashLight.enabled = false;
         }
 
         private void BeginDissolve()
@@ -240,6 +315,8 @@ namespace SenacJam.Gameplay.Magnetic
 
             _state = VisualState.Dissolving;
             _dissolveTimer = 0f;
+            _availabilityRing.enabled = false;
+            StopPulse();
             SetParticlesPlaying(false);
         }
 
@@ -257,6 +334,8 @@ namespace SenacJam.Gameplay.Magnetic
                 _pulseRing.enabled = false;
                 _availabilityRing.enabled = false;
                 SetFieldEnabled(false);
+                SetParticlesPlaying(false);
+                StopPulse();
                 SetLineAlpha(1f);
             }
         }
@@ -267,7 +346,17 @@ namespace SenacJam.Gameplay.Magnetic
             linePointCount = Mathf.Max(linePointCount, 8);
             _fieldLines = new LineRenderer[fieldLineCount];
             _fieldLinePoints = new Vector3[fieldLineCount][];
-            _runtimeMaterial = lineMaterial != null ? lineMaterial : CreateRuntimeMaterial();
+            _availabilityRingPoints = new Vector3[RingPointCount];
+            _pulseRingPoints = new Vector3[RingPointCount];
+            if (lineMaterial != null)
+            {
+                _runtimeMaterial = lineMaterial;
+            }
+            else
+            {
+                _runtimeMaterial = CreateRuntimeMaterial();
+                _ownsRuntimeMaterial = true;
+            }
 
             for (int i = 0; i < fieldLineCount; i++)
             {
@@ -297,6 +386,7 @@ namespace SenacJam.Gameplay.Magnetic
             var lineObject = new GameObject(objectName);
             lineObject.transform.SetParent(transform, false);
             var line = lineObject.AddComponent<LineRenderer>();
+            line.enabled = false;
             line.sharedMaterial = _runtimeMaterial;
             line.useWorldSpace = true;
             line.startWidth = width;
@@ -313,8 +403,10 @@ namespace SenacJam.Gameplay.Magnetic
             var particleObject = new GameObject("MagneticFieldParticles");
             particleObject.transform.SetParent(transform, false);
             var particles = particleObject.AddComponent<ParticleSystem>();
-            ConfigureParticleRenderer(particles);
             var main = particles.main;
+            main.playOnAwake = false;
+            particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ConfigureParticleRenderer(particles);
             main.loop = true;
             main.duration = 1f;
             main.startLifetime = 0.6f;
@@ -336,8 +428,10 @@ namespace SenacJam.Gameplay.Magnetic
             var particleObject = new GameObject("MagneticOrbitParticles");
             particleObject.transform.SetParent(transform, false);
             var particles = particleObject.AddComponent<ParticleSystem>();
-            ConfigureParticleRenderer(particles);
             var main = particles.main;
+            main.playOnAwake = false;
+            particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ConfigureParticleRenderer(particles);
             main.loop = true;
             main.duration = 1f;
             main.startLifetime = 1.1f;
@@ -398,14 +492,22 @@ namespace SenacJam.Gameplay.Magnetic
         {
             if (playing)
             {
-                _fieldParticles.Play();
-                _orbitParticles.Play();
+                if (!_fieldParticles.isPlaying)
+                    _fieldParticles.Play();
+                if (!_orbitParticles.isPlaying)
+                    _orbitParticles.Play();
             }
             else
             {
-                _fieldParticles.Stop(false, ParticleSystemStopBehavior.StopEmitting);
-                _orbitParticles.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                _fieldParticles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                _orbitParticles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
+        }
+
+        private void DisableField()
+        {
+            SetFieldEnabled(false);
+            SetParticlesPlaying(false);
         }
 
         private void SetVisualColor(Color color)
@@ -436,20 +538,56 @@ namespace SenacJam.Gameplay.Magnetic
                 _fieldLines[i].SetPropertyBlock(_propertyBlock);
         }
 
-        private void UpdateRing(LineRenderer ring, Vector3 center, float radius, float alpha, float yOffset)
+        private bool UpdateRing(LineRenderer ring, Vector3[] points, Vector3 center,
+            float radius, float alpha, float yOffset)
         {
-            ring.enabled = alpha > 0f;
+            ring.enabled = false;
+            if (!IsFinite(center) || !IsFinite(radius) || !IsFinite(alpha) || !IsFinite(yOffset))
+                return false;
+            if (alpha <= 0f)
+                return true;
+            if (radius <= 0f || points == null || points.Length != RingPointCount)
+                return false;
+
             for (int i = 0; i < RingPointCount; i++)
             {
                 float angle = i / (float)RingPointCount * Mathf.PI * 2f;
-                ring.SetPosition(i, center + new Vector3(Mathf.Cos(angle) * radius, yOffset, Mathf.Sin(angle) * radius));
+                points[i] = center +
+                    new Vector3(Mathf.Cos(angle) * radius, yOffset, Mathf.Sin(angle) * radius);
+                if (!IsFinite(points[i]) ||
+                    (i > 0 && !HasValidSegment(points[i - 1], points[i])))
+                    return false;
             }
 
+            if (!HasValidSegment(points[RingPointCount - 1], points[0]))
+                return false;
+
+            ring.SetPositions(points);
             Color color = GetColor(_magneticColor) * emissionIntensity;
             color.a = alpha;
             _propertyBlock.SetColor("_BaseColor", color);
             _propertyBlock.SetColor("_Color", color);
             ring.SetPropertyBlock(_propertyBlock);
+            ring.enabled = true;
+            return true;
+        }
+
+        private static bool HasValidSegment(Vector3 start, Vector3 end)
+        {
+            Vector3 segment = end - start;
+            float sqrMagnitude = segment.sqrMagnitude;
+            return IsFinite(segment) && IsFinite(sqrMagnitude) &&
+                sqrMagnitude > MinSegmentSqrMagnitude;
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private static Color GetColor(MagneticColor magneticColor)

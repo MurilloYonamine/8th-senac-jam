@@ -24,6 +24,20 @@
       },
       "hash": "aa5fc638d623f56178d50329d9ad8c541a57fe66"
     },
+    "com.demigiant.dotween": {
+      "version": "https://github.com/PavelFoxx/DOTween.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.ugui": "1.0.0"
+      },
+      "hash": "0f9b32ad87d584b8855160c34c20fcf1a6e16d57"
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.14",
       "depth": 0,

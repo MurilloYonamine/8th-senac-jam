@@ -41,24 +41,23 @@ namespace SenacJam.Gameplay.Robots
 
         private void OnEnable()
         {
-            if (_playerMap != null)
-                _playerMap.Enable();
+            _playerMap?.Enable();
         }
 
         private void OnDisable()
         {
-            if (_playerMap != null)
-                _playerMap.Disable();
+            _playerMap?.Disable();
         }
 
         private void Update()
         {
             bool shouldSkipUpdate = robotA == null || robotV == null || _session == null;
-            if (shouldSkipUpdate)
-                return;
+            if (shouldSkipUpdate) return;
 
             if (_session.IsCombined)
+            {
                 MoveRobot(robotA, _moveA);
+            }
             else
             {
                 MoveRobot(robotA, _moveA);
@@ -74,8 +73,7 @@ namespace SenacJam.Gameplay.Robots
 
         public void Configure(InputActionAsset actions, Transform robotATransform, Transform robotVTransform)
         {
-            if (_playerMap != null)
-                _playerMap.Disable();
+            _playerMap?.Disable();
 
             inputActions = actions;
             robotA = robotATransform;
@@ -114,15 +112,16 @@ namespace SenacJam.Gameplay.Robots
         private void ToggleCombination()
         {
             if (_session.IsCombined)
+            {
                 Separate();
-            else
-                TryCombine();
+                return;
+            }
+            TryCombine();
         }
 
         private void SeparateRobots()
         {
-            if (robotV != null)
-                robotV.SetParent(null, true);
+            robotV?.SetParent(null, true);
 
             onSeparated.Invoke();
             Separated?.Invoke();
@@ -141,13 +140,11 @@ namespace SenacJam.Gameplay.Robots
 
         private void MoveRobot(Transform robot, InputAction moveAction)
         {
-            if (moveAction == null)
-                return;
+            if (moveAction == null) return;
 
             Vector3 input = moveAction.ReadValue<Vector3>();
             Vector3 movement = new Vector3(input.x, 0f, input.y + input.z);
-            if (movement.sqrMagnitude > 1f)
-                movement.Normalize();
+            if (movement.sqrMagnitude > 1f) movement.Normalize();
 
             robot.position += movement * moveSpeed * Time.deltaTime;
         }

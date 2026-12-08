@@ -1,0 +1,22 @@
+{
+  "name": "SenacJam.Core.Tests",
+  "rootNamespace": "SenacJam.Core.Tests",
+  "references": [
+    "SenacJam.Core",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}

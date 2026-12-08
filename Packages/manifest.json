@@ -1,4 +1,13 @@
 {
+  "scopedRegistries": [
+    {
+      "name": "OpenUPM",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.demigiant"
+      ]
+    }
+  ],
   "dependencies": {
     "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0",
     "com.unity.ai.navigation": "2.0.14",
@@ -8,6 +17,7 @@
     "com.unity.ide.rider": "3.0.40",
     "com.unity.ide.visualstudio": "2.0.26",
     "com.unity.inputsystem": "1.20.0",
+    "com.demigiant.dotween": "1.2.765",
     "com.unity.multiplayer.center": "1.0.1",
     "com.unity.probuilder": "6.1.4",
     "com.unity.render-pipelines.universal": "17.3.0",

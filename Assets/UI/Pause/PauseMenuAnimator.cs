@@ -1,3 +1,8 @@
+/*
+ * Autor: Murillo Gomes Yonamine
+ * Data: 08/12/2026
+ * Descrição: Centraliza as animações DOTween do menu de pausa.
+ */
 using DG.Tweening;
 using TMPro;
 using UnityEngine;

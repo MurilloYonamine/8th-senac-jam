@@ -1,3 +1,8 @@
+/*
+ * Autor: Murillo Gomes Yonamine
+ * Data: 08/12/2026
+ * Descrição: Integra a apresentação do menu aos serviços de pausa e entrada.
+ */
 using SenacJam.Core.Services.Pause;
 using SenacJam.Core.Services.ServiceLocator;
 using SenacJam.Core.Events;

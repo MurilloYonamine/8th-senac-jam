@@ -1,4 +1,9 @@
 #if UNITY_EDITOR
+/*
+ * Autor: Murillo Gomes Yonamine
+ * Data: 08/12/2026
+ * Descrição: Cria o prefab reutilizável do menu de pausa.
+ */
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;

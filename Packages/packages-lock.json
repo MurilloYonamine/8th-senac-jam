@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.demigiant.dotween": {
+      "version": "1.2.765",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://package.openupm.com"
+    },
     "com.coplaydev.unity-mcp": {
       "version": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0",
       "depth": 0,

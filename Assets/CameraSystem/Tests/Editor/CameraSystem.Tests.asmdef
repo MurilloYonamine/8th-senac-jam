@@ -1,0 +1,22 @@
+{
+  "name": "SenacJam.CameraSystem.Tests",
+  "rootNamespace": "SenacJam.CameraSystem.Tests",
+  "references": [
+    "SenacJam.CameraSystem",
+    "SenacJam.Core"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

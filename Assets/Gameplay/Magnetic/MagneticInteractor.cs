@@ -46,12 +46,12 @@ namespace SenacJam.Gameplay.Magnetic
             {
                 MagneticInteractionTarget target = colliders[i].GetComponentInParent<MagneticInteractionTarget>();
 
-                bool isValidTarget = target != null
-                    && visitedTargets.Add(target)
-                    && target.IsAvailable
-                    && MagneticColorRules.CanInteract(sourceColor, target.RequiredColor);
+                bool shouldSkipTarget = target == null
+                    || !visitedTargets.Add(target)
+                    || !target.IsAvailable
+                    || !MagneticColorRules.CanInteract(sourceColor, target.RequiredColor);
 
-                if (!isValidTarget) continue;
+                if (shouldSkipTarget) continue;
 
                 float distance = (target.transform.position - origin).sqrMagnitude;
                 if (distance >= closestDistance) continue;

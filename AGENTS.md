@@ -7,7 +7,15 @@
   if (distance >= closestDistance) continue;
   ```
 
-- para condições longas, criar um booleano nomeado antes do `if`, em vez de deixar a expressão inteira dentro da condição.
+- para condições longas, criar um booleano nomeado antes do `if`, representando a ação do `if` e preservando a lógica original:
+
+  ```csharp
+  bool shouldSkipTarget = target == null
+      || !visitedTargets.Add(target)
+      || !target.IsAvailable;
+
+  if (shouldSkipTarget) continue;
+  ```
 - atribuições simples devem permanecer em uma única linha:
 
   ```csharp

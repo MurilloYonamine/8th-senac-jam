@@ -48,23 +48,6 @@ namespace SenacJam.Gameplay.Magnetic
             }
         }
 
-        public void RestoreActivated()
-        {
-            _activated = true;
-            if (_animation != null)
-                StopCoroutine(_animation);
-            if (leverHandle != null)
-                leverHandle.localRotation = Quaternion.Euler(activatedLocalEulerAngles);
-            if (confirmationLight != null)
-            {
-                confirmationLight.color = confirmationColor;
-                confirmationLight.enabled = true;
-            }
-            if (_target == null)
-                _target = GetComponent<MagneticInteractionTarget>();
-            _target?.RestoreConsumed();
-        }
-
         private void Awake()
         {
             _target = GetComponent<MagneticInteractionTarget>();

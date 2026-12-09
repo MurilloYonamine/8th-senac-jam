@@ -26,6 +26,9 @@ namespace SenacJam.Gameplay.Magnetic
         [SerializeField] private LayerMask targetLayers = ~0;
         [SerializeField] private Transform interactionOrigin;
 
+        [Header("Feedback")]
+        [SerializeField] private MagneticVFX magneticVfx;
+
         public MagneticColor SourceColor => _isCombined && robotSlot == CameraRobotSlot.A
             ? combinedColor
             : sourceColor;
@@ -49,6 +52,9 @@ namespace SenacJam.Gameplay.Magnetic
 
         private void Awake()
         {
+            if (magneticVfx == null)
+                magneticVfx = GetComponentInChildren<MagneticVFX>(true);
+
             ConfigureInteractionAction();
         }
 
@@ -63,6 +69,7 @@ namespace SenacJam.Gameplay.Magnetic
         {
             _interactionAction?.Disable();
             EndInteraction();
+            magneticVfx?.SetAvailableTarget(null);
             if (ServiceLocator.TryGet(out IPauseService pauseService))
                 pauseService.Unregister(this);
         }
@@ -77,7 +84,10 @@ namespace SenacJam.Gameplay.Magnetic
             }
 
             if (_isPaused)
+            {
+                magneticVfx?.SetAvailableTarget(null);
                 return;
+            }
 
             if (_activeTarget != null)
             {
@@ -97,6 +107,8 @@ namespace SenacJam.Gameplay.Magnetic
                 return;
             }
 
+            magneticVfx?.SetAvailableTarget(FindClosestCompatibleTarget());
+
             if (_interactionAction != null && _interactionAction.WasPressedThisFrame())
                 TryInteract();
         }
@@ -106,6 +118,7 @@ namespace SenacJam.Gameplay.Magnetic
             _isPaused = true;
             if (_activeTarget != null)
                 _activeTarget.Move(Vector3.zero, Time.deltaTime);
+            magneticVfx?.SetAvailableTarget(null);
         }
 
         public void OnResume()
@@ -120,6 +133,7 @@ namespace SenacJam.Gameplay.Magnetic
 
             EndInteraction();
             _isCombined = combined;
+            magneticVfx?.SetAvailableTarget(null);
             ConfigureInteractionAction();
         }
 

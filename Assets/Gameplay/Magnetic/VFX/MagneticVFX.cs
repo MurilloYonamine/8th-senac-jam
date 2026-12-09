@@ -123,13 +123,14 @@ namespace SenacJam.Gameplay.Magnetic
 
         public void SetAvailableTarget(MagneticInteractionTarget target)
         {
-            if (_state == VisualState.Active || _state == VisualState.Dissolving)
+            if (_state == VisualState.Active)
                 return;
 
             _availableTarget = target;
             _target = target != null ? target.transform : null;
             _magneticColor = target != null ? target.RequiredColor : MagneticColor.None;
             _state = target != null && target.IsAvailable ? VisualState.Available : VisualState.Hidden;
+            SetLineAlpha(1f);
             _availabilityRing.enabled = false;
             StopPulse();
             if (_state == VisualState.Available)

@@ -170,12 +170,10 @@ namespace SenacJam.Editor
                 "UMA PRODUÇÃO", new Vector3(0f, 0f, 0f));
             TextMeshPro name = CreateText(root.transform, "Name", nameFont, 0.42f,
                 "NOME DO INTEGRANTE", new Vector3(0f, -0.35f, 0f));
-            LineRenderer line = CreateLine(root.transform, "DecorativeLine",
-                new Vector3(0f, -0.18f, 0f));
 
             SetObjectReferences(animator, "animatedTexts",
                 new UnityEngine.Object[] { role, name });
-            SetObjectReference(animator, "decorativeLine", line.transform);
+            SetObjectReference(animator, "decorativeLine", null);
             SetObjectReference(credit, "role", role);
             SetObjectReference(credit, "name", name);
             SetObjectReference(credit, "style", style);
@@ -234,25 +232,6 @@ namespace SenacJam.Editor
             return text;
         }
 
-        private static LineRenderer CreateLine(
-            Transform parent, string objectName, Vector3 position)
-        {
-            GameObject go = new GameObject(objectName);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = position;
-            LineRenderer line = go.AddComponent<LineRenderer>();
-            line.useWorldSpace = false;
-            line.positionCount = 2;
-            line.SetPosition(0, new Vector3(-1.25f, 0f, 0f));
-            line.SetPosition(1, new Vector3(1.25f, 0f, 0f));
-            line.startWidth = 0.012f;
-            line.endWidth = 0.012f;
-            line.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
-            line.startColor = new Color(0.9f, 0.92f, 0.95f, 1f);
-            line.endColor = line.startColor;
-            return line;
-        }
-
         private static OpeningSequenceDefinition BuildDefinition()
         {
             OpeningSequenceDefinition definition =
@@ -297,7 +276,7 @@ namespace SenacJam.Editor
                     "AnyRobot", 0f, true),
                 Stage("title", "Título", "APRESENTA",
                     "TÍTULO DO JOGO", "", "", "EnterRegion",
-                    "BothRobots", 0f, false, "opening-title")
+                    "BothRobots", 0f, true, "opening-title")
             };
 
             stages.arraySize = data.Length;
@@ -359,17 +338,23 @@ namespace SenacJam.Editor
                 {
                     credit = (GameObject)PrefabUtility.InstantiatePrefab(
                         creditPrefab, stageObject.transform);
-                    credit.transform.localPosition = new Vector3(0f, 1.7f, 0f);
-                    credit.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    credit.transform.position = CreditPosition(i);
+                    credit.transform.rotation = CreditRotation(i);
                 }
                 if (i > 0 && i < 9)
                 {
                     tutorial = (GameObject)PrefabUtility.InstantiatePrefab(
                         tutorialPrefab, stageObject.transform);
-                    tutorial.transform.localPosition = new Vector3(0f, 0.25f, 0f);
-                    tutorial.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    tutorial.transform.position = TutorialPosition(i);
+                    tutorial.transform.rotation = TutorialRotation(i);
                     SetTutorialColor(tutorial, i);
                 }
+
+                OpeningStageTrigger activationRegion = null;
+                if (i > 0 && i < 9)
+                    activationRegion = CreatePresentationRegion(
+                        root.transform, ids[i], PresentationRegionPosition(i),
+                        controller);
 
                 if (credit != null)
                     SetCreditPreview(credit, ids[i]);
@@ -377,6 +362,7 @@ namespace SenacJam.Editor
                     credit != null ? credit.GetComponent<EnvironmentalCredit>() : null);
                 SetObjectReference(presentation, "tutorial",
                     tutorial != null ? tutorial.GetComponent<EnvironmentalTutorial>() : null);
+                SetObjectReference(presentation, "activationRegion", activationRegion);
                 presentations.Add(presentation);
             }
 
@@ -390,6 +376,8 @@ namespace SenacJam.Editor
             SetString(trigger, "regionId", "opening-title");
             SetObjectReference(trigger, "controller", controller);
             SetEnum(trigger, "requirement", OpeningRegionRequirement.BothRobots);
+            SetObjectReference(
+                presentations[9], "activationRegion", trigger);
 
             SerializedObject controllerSerialized = new SerializedObject(controller);
             controllerSerialized.FindProperty("definition").objectReferenceValue = definition;
@@ -403,6 +391,84 @@ namespace SenacJam.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        private static Vector3 CreditPosition(int index)
+        {
+            switch (index)
+            {
+                case 0: return new Vector3(9f, 2.8f, 20.2f);
+                case 1: return new Vector3(3f, 2.4f, 18.8f);
+                case 2: return new Vector3(15f, 2.4f, 18.8f);
+                case 3: return new Vector3(3f, 2.4f, 10.2f);
+                case 4: return new Vector3(15f, 2.4f, 10.2f);
+                case 5: return new Vector3(9f, 2.8f, 9.2f);
+                case 7: return new Vector3(9f, 2.8f, 18.8f);
+                case 9: return new Vector3(3.34f, 2.6f, 14f);
+                default: return new Vector3(9f, 2.4f, 14.5f);
+            }
+        }
+
+        private static Quaternion CreditRotation(int index)
+        {
+            return index == 1 || index == 3
+                ? Quaternion.Euler(0f, 90f, 0f)
+                : index == 2 || index == 4
+                    ? Quaternion.Euler(0f, -90f, 0f)
+                    : Quaternion.Euler(0f, 180f, 0f);
+        }
+
+        private static Vector3 TutorialPosition(int index)
+        {
+            switch (index)
+            {
+                case 1: return new Vector3(3f, 0.08f, 17f);
+                case 2: return new Vector3(15f, 0.08f, 17f);
+                case 3: return new Vector3(3f, 0.08f, 12f);
+                case 4: return new Vector3(15f, 0.08f, 12f);
+                case 5: return new Vector3(9f, 0.08f, 10.8f);
+                case 6: return new Vector3(9f, 0.08f, 13.2f);
+                case 7: return new Vector3(9f, 0.08f, 17f);
+                case 8: return new Vector3(9f, 0.08f, 11.8f);
+                default: return new Vector3(9f, 0.08f, 14.5f);
+            }
+        }
+
+        private static Quaternion TutorialRotation(int index) =>
+            Quaternion.Euler(90f, 0f, 0f);
+
+        private static Vector3 PresentationRegionPosition(int index)
+        {
+            switch (index)
+            {
+                case 1: return new Vector3(3f, 0.5f, 17f);
+                case 2: return new Vector3(15f, 0.5f, 17f);
+                case 3: return new Vector3(3f, 0.5f, 12f);
+                case 4: return new Vector3(15f, 0.5f, 12f);
+                case 5: return new Vector3(9f, 0.5f, 10.8f);
+                case 6: return new Vector3(9f, 0.5f, 13.2f);
+                case 7: return new Vector3(9f, 0.5f, 17f);
+                case 8: return new Vector3(9f, 0.5f, 11.8f);
+                default: return new Vector3(9f, 0.5f, 14.5f);
+            }
+        }
+
+        private static OpeningStageTrigger CreatePresentationRegion(
+            Transform parent, string stageId, Vector3 position,
+            OpeningSequenceController controller)
+        {
+            GameObject region = new GameObject(
+                $"OpeningPresentationRegion_{stageId}");
+            region.transform.SetParent(parent, false);
+            region.transform.position = position;
+            BoxCollider collider = region.AddComponent<BoxCollider>();
+            collider.isTrigger = true;
+            collider.size = new Vector3(3.5f, 2f, 3.5f);
+            OpeningStageTrigger trigger = region.AddComponent<OpeningStageTrigger>();
+            SetString(trigger, "regionId", $"opening-presentation-{stageId}");
+            SetObjectReference(trigger, "controller", controller);
+            SetEnum(trigger, "requirement", OpeningRegionRequirement.AnyRobot);
+            return trigger;
         }
 
         private static void SetTutorialColor(GameObject tutorial, int index)

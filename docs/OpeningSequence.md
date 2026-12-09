@@ -78,11 +78,22 @@ estado.
 
 ## Créditos e tutorial
 
-O prefab `EnvironmentalCredit` possui função, linha decorativa e nome. O
+O prefab `EnvironmentalCredit` possui função e nome. O
 prefab `EnvironmentalTutorial` possui comando e instrução. Ambos podem ficar
 ativos na mesma etapa, em posições independentes; os créditos devem ser
 posicionados em áreas livres do enquadramento. Em split-screen eles são
 renderizados naturalmente pelas câmeras existentes, sem duplicação de overlay.
+
+O crédito não utiliza mais linha decorativa. A posição e a rotação de cada
+crédito e tutorial são independentes no cenário. O builder usa posições
+distintas dentro da zona `Entrance`, mas o level designer pode reposicioná-los
+diretamente na Scene View.
+
+Cada `OpeningStagePresentation` possui uma região de ativação opcional. Quando
+configurada, o texto só aparece enquanto o robô estiver nessa região; o tempo
+mínimo começa a contar somente depois da entrada. Para o título, a região
+`opening-title` exige A e V juntos e a etapa aguarda os três segundos da
+apresentação antes de concluir a abertura.
 
 As cores padrão da demonstração são azul para A, vermelho para V e roxo para
 AV. Os comandos da demonstração usam os bindings reais do projeto:

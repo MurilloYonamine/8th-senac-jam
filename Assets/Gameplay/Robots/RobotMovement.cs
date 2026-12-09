@@ -37,6 +37,8 @@ namespace SenacJam.Gameplay.Robots
         private MagneticInteractor _magneticInteractor;
         private Rigidbody _body;
         private Vector3 _pendingMovement;
+        private Vector3 _lastObservedBodyPosition;
+        private bool _hasObservedBodyPosition;
 
         public CameraRobotSlot Slot => slot;
         public Rigidbody Body => _body;
@@ -47,6 +49,8 @@ namespace SenacJam.Gameplay.Robots
             RefreshParentMovement();
             _magneticInteractor = GetComponent<MagneticInteractor>();
             _body = GetComponent<Rigidbody>();
+            _lastObservedBodyPosition = _body.position;
+            _hasObservedBodyPosition = true;
             ConfigureInputAction();
         }
 
@@ -59,6 +63,7 @@ namespace SenacJam.Gameplay.Robots
         {
             _moveAction?.Disable();
             _pendingMovement = Vector3.zero;
+            _hasObservedBodyPosition = false;
             ResetDirectionLock();
         }
 
@@ -130,13 +135,28 @@ namespace SenacJam.Gameplay.Robots
 
         private void FixedUpdate()
         {
-            if (_body == null || _body.isKinematic || _pendingMovement.sqrMagnitude <= Mathf.Epsilon)
+            if (_body == null || _body.isKinematic)
+                return;
+
+            if (!_hasObservedBodyPosition)
+            {
+                _lastObservedBodyPosition = _body.position;
+                _hasObservedBodyPosition = true;
+            }
+            else
+            {
+                Vector3 actualDisplacement = _body.position - _lastObservedBodyPosition;
+                _lastObservedBodyPosition = _body.position;
+                if (actualDisplacement.sqrMagnitude > DirectionEpsilon)
+                    MovementApplied?.Invoke(actualDisplacement.magnitude);
+            }
+
+            if (_pendingMovement.sqrMagnitude <= Mathf.Epsilon)
                 return;
 
             Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
             // TODO PEDRO: Coloca o audio aqui — passos A, V e AV, sincronizados com o movimento.
             _body.MovePosition(_body.position + displacement);
-            MovementApplied?.Invoke(displacement.magnitude);
         }
 
         private void RefreshParentMovement()

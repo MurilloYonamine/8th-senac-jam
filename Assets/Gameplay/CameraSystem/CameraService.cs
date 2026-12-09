@@ -49,12 +49,50 @@ namespace SenacJam.Gameplay.CameraSystem
         private float _nextZoneEvaluation;
         private bool _combined;
         private bool _paused;
+        private bool _zoneEvaluationSuspended;
         private Sequence _viewportTransition;
         private CameraViewMode _currentMode = CameraViewMode.Shared;
 
         public CameraViewMode CurrentMode => _currentMode;
         public CameraZone CurrentZoneA => _lastZoneA;
         public CameraZone CurrentZoneV => _lastZoneV;
+
+        public bool TryGetMovementBasis(CameraRobotSlot slot, out Vector3 forward, out Vector3 right)
+        {
+            Camera outputCamera = _currentMode == CameraViewMode.Split && slot == CameraRobotSlot.V
+                ? outputCameraV
+                : outputCameraA;
+
+            if (outputCamera == null)
+            {
+                forward = Vector3.zero;
+                right = Vector3.zero;
+                return false;
+            }
+
+            forward = Vector3.ProjectOnPlane(outputCamera.transform.forward, Vector3.up);
+            right = Vector3.ProjectOnPlane(outputCamera.transform.right, Vector3.up);
+            if (forward.sqrMagnitude < 0.000001f || right.sqrMagnitude < 0.000001f)
+            {
+                forward = Vector3.zero;
+                right = Vector3.zero;
+                return false;
+            }
+
+            forward.Normalize();
+            right.Normalize();
+            return true;
+        }
+
+        public void SetZoneEvaluationSuspended(bool suspended)
+        {
+            if (_zoneEvaluationSuspended == suspended)
+                return;
+
+            _zoneEvaluationSuspended = suspended;
+            if (!suspended && !_paused)
+                EvaluateZones(force: true);
+        }
 
         private void Awake()
         {
@@ -82,7 +120,7 @@ namespace SenacJam.Gameplay.CameraSystem
 
         private void Update()
         {
-            if (_paused || Time.unscaledTime < _nextZoneEvaluation)
+            if (_paused || _zoneEvaluationSuspended || Time.unscaledTime < _nextZoneEvaluation)
                 return;
 
             _nextZoneEvaluation = Time.unscaledTime + zoneEvaluationInterval;

@@ -41,6 +41,7 @@ namespace SenacJam.UI.Pause
             ResolveServices();
             ConfigureButtons();
             ConfigureScreens();
+            SetMenuButtons(true);
         }
 
         private void OnEnable()
@@ -203,6 +204,8 @@ namespace SenacJam.UI.Pause
         {
             if (screen == null) return;
             screen.SetActive(false);
+            if (screen.GetComponent<PauseScreenAnimator>() == null)
+                screen.AddComponent<PauseScreenAnimator>();
             CanvasGroup group = screen.GetComponent<CanvasGroup>();
             if (group == null) return;
             group.alpha = 1f;
@@ -217,9 +220,19 @@ namespace SenacJam.UI.Pause
             _currentScreen = screen;
             screen.SetActive(true);
             SetMenuButtons(false);
-            CanvasGroup group = screen.GetComponent<CanvasGroup>();
-            group.interactable = true;
-            group.blocksRaycasts = true;
+            PauseScreenAnimator screenAnimator = screen.GetComponent<PauseScreenAnimator>();
+            if (screenAnimator != null)
+                screenAnimator.Open();
+            else
+            {
+                CanvasGroup group = screen.GetComponent<CanvasGroup>();
+                if (group != null)
+                {
+                    group.alpha = 1f;
+                    group.interactable = true;
+                    group.blocksRaycasts = true;
+                }
+            }
             SelectFirstButton(screen);
         }
 
@@ -227,11 +240,24 @@ namespace SenacJam.UI.Pause
         {
             if (_currentScreen != null)
             {
-                CanvasGroup group = _currentScreen.GetComponent<CanvasGroup>();
-                group.interactable = false;
-                group.blocksRaycasts = false;
-                _currentScreen.SetActive(false);
+                GameObject screen = _currentScreen;
                 _currentScreen = null;
+                PauseScreenAnimator screenAnimator = screen.GetComponent<PauseScreenAnimator>();
+                if (screenAnimator != null)
+                    screenAnimator.Close(() => screen.SetActive(false));
+                else
+                {
+                    CanvasGroup group = screen.GetComponent<CanvasGroup>();
+                    if (group == null)
+                    {
+                        screen.SetActive(false);
+                        SetMenuButtons(true);
+                        return;
+                    }
+                    group.interactable = false;
+                    group.blocksRaycasts = false;
+                    screen.SetActive(false);
+                }
             }
             SetMenuButtons(true);
         }
@@ -239,7 +265,18 @@ namespace SenacJam.UI.Pause
         private void SetMenuButtons(bool value)
         {
             for (int i = 0; i < _menuButtons.Count; i++)
-                if (_menuButtons[i] != null) _menuButtons[i].interactable = value;
+            {
+                Button button = _menuButtons[i];
+                if (button == null) continue;
+                button.interactable = value;
+                CanvasGroup group = button.GetComponent<CanvasGroup>();
+                if (group != null)
+                {
+                    group.alpha = value ? 1f : 0f;
+                    group.interactable = value;
+                    group.blocksRaycasts = value;
+                }
+            }
         }
 
         private static void SelectFirstButton(GameObject screen)

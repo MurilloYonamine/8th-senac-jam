@@ -11,18 +11,18 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2b3c4d5e6f704112a3b4c5d6e7f80123, type: 3}
   m_Name: OpeningSequenceDefinition
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   sequenceId: opening-sequence-v1
   stages:
   - id: presentation
     internalName: Apresentação
-    tutorialText: 
-    tutorialCommand: 
+    tutorialText:
+    tutorialCommand:
     creditRole: UMA PRODUÇÃO
     creditName: 8TH SENAC JAM
     condition:
       type: 0
-      targetId: 
+      targetId:
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -35,7 +35,7 @@ MonoBehaviour:
     creditName: NOME DO INTEGRANTE
     condition:
       type: 4
-      targetId: 
+      targetId:
       regionRequirement: 0
       requiredDistance: 2
     minimumPresentationTime: 3
@@ -48,7 +48,7 @@ MonoBehaviour:
     creditName: NOME DO INTEGRANTE
     condition:
       type: 5
-      targetId: 
+      targetId:
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -61,16 +61,16 @@ MonoBehaviour:
     creditName: NOME DO INTEGRANTE
     condition:
       type: 11
-      targetId: 
+      targetId:
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 0
   - id: title
     internalName: Título
-    tutorialText: 
-    tutorialCommand: 
-    creditRole: 
+    tutorialText:
+    tutorialCommand:
+    creditRole:
     creditName: TÍTULO DO JOGO
     condition:
       type: 1

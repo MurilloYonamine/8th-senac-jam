@@ -25,7 +25,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2000000000000000}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 708192a3b4c5d667d8e9f0123456789a, type: 3}
-  m_Name: 
+  m_Name:
   duration: 0.9
   verticalOffset: 0.08
 --- !u!114 &2000000000000003
@@ -33,7 +33,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2000000000000000}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 92a3b4c5d6e7f889f0123456789ab0c1, type: 3}
-  m_Name: 
+  m_Name:
   command: {fileID: 0}
   instruction: {fileID: 0}
   style: {fileID: 11400000, guid: c5d6e7f8091a0b23456789abcdef012, type: 2}
@@ -62,7 +62,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2000000000000010}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
-  m_Name: 
+  m_Name:
   m_text: [L]
   m_fontAsset: {fileID: 11400000, guid: b6f0e4b4b91e272409adcb006340b7ed, type: 2}
   m_fontSize: 0.3
@@ -89,7 +89,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2000000000000020}
   m_Enabled: 1
   m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
-  m_Name: 
+  m_Name:
   m_text: MOVER A
   m_fontAsset: {fileID: 11400000, guid: b6f0e4b4b91e272409adcb006340b7ed, type: 2}
   m_fontSize: 0.3

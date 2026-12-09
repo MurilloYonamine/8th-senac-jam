@@ -6,7 +6,6 @@
 using System.Collections;
 using SenacJam.Core.Events;
 using SenacJam.Core.Services.GameState;
-using SenacJam.Core.Services.Input;
 using SenacJam.Core.Services.Pause;
 using SenacJam.Core.Services.Scene;
 using SenacJam.Core.Services.ServiceLocator;
@@ -23,9 +22,9 @@ namespace SenacJam.Core.Bootstrap
         private GameStateService _gameStateService;
         private SceneService _sceneService;
         private PauseService _pauseService;
-        private InputService _inputService;
         private bool _initialized;
         private bool _startupComplete;
+        private bool _startupRoutineStarted;
         private bool _shuttingDown;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -91,19 +90,28 @@ namespace SenacJam.Core.Bootstrap
             _gameStateService = new GameStateService(_eventBus);
             _sceneService = new SceneService(_eventBus);
             _pauseService = new PauseService(_gameStateService, _eventBus);
-            _inputService = new InputService(_gameStateService, _pauseService, _eventBus);
 
             ServiceLocator.Register<IEventBus>(_eventBus);
             ServiceLocator.Register<IGameStateService>(_gameStateService);
             ServiceLocator.Register<ISceneService>(_sceneService);
             ServiceLocator.Register<IPauseService>(_pauseService);
-            ServiceLocator.Register<IInputService>(_inputService);
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (_startupComplete || !_initialized) return;
+            BeginGameplayStartup();
+        }
 
+        private void Start()
+        {
+            BeginGameplayStartup();
+        }
+
+        private void BeginGameplayStartup()
+        {
+            if (_startupComplete || !_initialized || _startupRoutineStarted) return;
+
+            _startupRoutineStarted = true;
             StartCoroutine(EnterGameplayAfterSceneStart());
         }
 
@@ -131,13 +139,11 @@ namespace SenacJam.Core.Bootstrap
             SceneManager.sceneLoaded -= OnSceneLoaded;
             Application.quitting -= OnApplicationQuitting;
 
-            _inputService?.Dispose();
             _pauseService?.Dispose();
             _sceneService?.Dispose();
             _eventBus?.Clear();
             ServiceLocator.Clear();
 
-            _inputService = null;
             _pauseService = null;
             _sceneService = null;
             _gameStateService = null;

@@ -1,0 +1,124 @@
+using System.Collections;
+using System.Collections.Generic;
+using System;
+using UnityEngine;
+using UnityEngine.Events;
+
+namespace SenacJam.Gameplay.Puzzles
+{
+    [Serializable]
+    public sealed class PuzzleDoorCountdownEvent : UnityEvent<float> { }
+
+    /// <summary>Timed, pressure-controlled door. Multiple pressure sources can share one door.</summary>
+    public sealed class PuzzleDoor : MonoBehaviour
+    {
+        [SerializeField, Min(0f)] private float closeDelay = 3f;
+        [SerializeField, Min(0f)] private float configuredOpenDuration = 3f;
+        [SerializeField] private Animator animator;
+        [SerializeField] private string animatorOpenParameter = "Open";
+        [SerializeField] private UnityEvent onOpened;
+        [SerializeField] private UnityEvent onClosed;
+        [SerializeField] private PuzzleDoorCountdownEvent onCloseCountdown;
+
+        private readonly HashSet<UnityEngine.Object> _pressureSources =
+            new HashSet<UnityEngine.Object>();
+        private Coroutine _closeRoutine;
+        private bool _isOpen;
+        private bool _isPermanent;
+
+        public bool IsOpen => _isOpen;
+        public bool IsPermanent => _isPermanent;
+
+        /// <summary>Opens this door until the scene/object is reset.</summary>
+        public void OpenPermanently()
+        {
+            _isPermanent = true;
+            _pressureSources.Clear();
+            CancelClose();
+            SetOpen(true);
+            onCloseCountdown?.Invoke(0f);
+        }
+
+        /// <summary>Opens for the requested duration; a later request restarts the timer.</summary>
+        public void OpenForConfiguredDuration()
+        {
+            OpenForDuration(configuredOpenDuration);
+        }
+
+        /// <summary>Opens for the requested duration; a later request restarts the timer.</summary>
+        public void OpenForDuration(float duration)
+        {
+            if (_isPermanent)
+                return;
+
+            CancelClose();
+            SetOpen(true);
+            _closeRoutine = StartCoroutine(CloseAfter(Mathf.Max(0f, duration)));
+        }
+
+        /// <summary>Register/release a distinct button source. Door closes only after all release.</summary>
+        public void SetPressureSource(UnityEngine.Object source, bool pressed)
+        {
+            if (source == null || _isPermanent)
+                return;
+
+            if (pressed)
+            {
+                _pressureSources.Add(source);
+                CancelClose();
+                SetOpen(true);
+                onCloseCountdown?.Invoke(0f);
+                return;
+            }
+
+            _pressureSources.Remove(source);
+            if (_pressureSources.Count == 0 && _isOpen && _closeRoutine == null)
+                _closeRoutine = StartCoroutine(CloseAfter(closeDelay));
+        }
+
+        private IEnumerator CloseAfter(float duration)
+        {
+            float remaining = duration;
+            while (remaining > 0f)
+            {
+                onCloseCountdown?.Invoke(remaining);
+                yield return null;
+                remaining -= Time.deltaTime;
+                if (_pressureSources.Count > 0 || _isPermanent)
+                {
+                    _closeRoutine = null;
+                    yield break;
+                }
+            }
+
+            _closeRoutine = null;
+            if (_pressureSources.Count == 0 && !_isPermanent)
+                SetOpen(false);
+        }
+
+        private void CancelClose()
+        {
+            if (_closeRoutine == null)
+                return;
+            StopCoroutine(_closeRoutine);
+            _closeRoutine = null;
+        }
+
+        private void SetOpen(bool open)
+        {
+            if (_isOpen == open)
+                return;
+            _isOpen = open;
+            if (animator != null && !string.IsNullOrEmpty(animatorOpenParameter))
+                animator.SetBool(animatorOpenParameter, open);
+            if (open) onOpened?.Invoke();
+            else onClosed?.Invoke();
+        }
+
+        private void OnDisable()
+        {
+            CancelClose();
+            _pressureSources.Clear();
+        }
+    }
+}

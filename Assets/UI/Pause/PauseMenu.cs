@@ -1,0 +1,229 @@
+/*
+ * Autor: Murillo Gomes Yonamine
+ * Descrição: Comanda os botões e as telas do menu de pausa.
+ */
+using System.Collections.Generic;
+using SenacJam.Core.Events;
+using SenacJam.Core.Services.Pause;
+using SenacJam.Core.Services.ServiceLocator;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace SenacJam.UI.Pause
+{
+    public sealed class PauseMenu : MonoBehaviour
+    {
+        [SerializeField] private PauseMenuAnimator animator;
+        [SerializeField] private InputActionReference pauseAction;
+        [SerializeField] private PauseAudioOptions audioOptions;
+        [SerializeField] private GameObject creditsScreen;
+        [SerializeField] private GameObject optionsScreen;
+
+        private readonly List<Button> _menuButtons = new List<Button>();
+        private IPauseService _pauseService;
+        private IEventBus _eventBus;
+        private InputAction _activePauseAction;
+        private bool _enabledPauseAction;
+        private GameObject _currentScreen;
+
+        private void Awake()
+        {
+            ResolveServices();
+            ConfigureButtons();
+            ConfigureScreens();
+        }
+
+        private void OnEnable()
+        {
+            ResolveServices();
+            _eventBus?.Subscribe<PauseStateChangedEvent>(OnPauseStateChanged);
+
+            _activePauseAction = pauseAction != null ? pauseAction.action : null;
+            if (_activePauseAction != null)
+            {
+                _activePauseAction.performed += OnPausePerformed;
+                _enabledPauseAction = !_activePauseAction.enabled;
+                if (_enabledPauseAction) _activePauseAction.Enable();
+            }
+
+            SynchronizeVisualState();
+        }
+
+        private void OnDisable()
+        {
+            if (_activePauseAction != null)
+            {
+                _activePauseAction.performed -= OnPausePerformed;
+                if (_enabledPauseAction) _activePauseAction.Disable();
+            }
+
+            _activePauseAction = null;
+            _enabledPauseAction = false;
+            _eventBus?.Unsubscribe<PauseStateChangedEvent>(OnPauseStateChanged);
+        }
+
+        public void TogglePause()
+        {
+            if (!TryResolvePauseService()) return;
+            if (_pauseService.IsPaused) Resume();
+            else _pauseService.Pause();
+        }
+
+        public void Resume()
+        {
+            HideScreen();
+            if (!TryResolvePauseService() || !_pauseService.IsPaused) return;
+            animator?.Close(ResumeAfterClose);
+            if (animator == null) _pauseService.Resume();
+        }
+
+        public void OpenCredits()
+        {
+            ShowScreen(creditsScreen);
+        }
+
+        public void OpenOptions()
+        {
+            ShowScreen(optionsScreen);
+        }
+
+        public void Back()
+        {
+            HideScreen();
+        }
+
+        public void Exit()
+        {
+            HideScreen();
+            if (_pauseService != null && _pauseService.IsPaused)
+                _pauseService.Resume();
+
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void ConfigureButtons()
+        {
+            Button[] buttons = GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button button = buttons[i];
+                string buttonName = button.gameObject.name.ToUpperInvariant();
+                if (buttonName == "RESUME")
+                    AddListener(button, Resume);
+                else if (buttonName == "CREDITS")
+                    AddListener(button, OpenCredits);
+                else if (buttonName == "OPTIONS")
+                    AddListener(button, OpenOptions);
+                else if (buttonName == "EXIT")
+                    AddListener(button, Exit);
+                else if (buttonName == "BACK")
+                    AddListener(button, Back);
+                else
+                    continue;
+
+                if (buttonName != "BACK")
+                    _menuButtons.Add(button);
+            }
+        }
+
+        private void ConfigureScreens()
+        {
+            if (audioOptions != null)
+                audioOptions.Initialize();
+            PrepareScreen(creditsScreen);
+            PrepareScreen(optionsScreen);
+        }
+
+        private void PrepareScreen(GameObject screen)
+        {
+            if (screen == null) return;
+            screen.SetActive(false);
+            CanvasGroup group = screen.GetComponent<CanvasGroup>();
+            if (group == null) return;
+            group.alpha = 1f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+        }
+
+        private void ShowScreen(GameObject screen)
+        {
+            if (screen == null) return;
+            HideScreen();
+            _currentScreen = screen;
+            screen.SetActive(true);
+            SetMenuButtons(false);
+            CanvasGroup group = screen.GetComponent<CanvasGroup>();
+            group.interactable = true;
+            group.blocksRaycasts = true;
+            SelectFirstButton(screen);
+        }
+
+        private void HideScreen()
+        {
+            if (_currentScreen != null)
+            {
+                CanvasGroup group = _currentScreen.GetComponent<CanvasGroup>();
+                group.interactable = false;
+                group.blocksRaycasts = false;
+                _currentScreen.SetActive(false);
+                _currentScreen = null;
+            }
+            SetMenuButtons(true);
+        }
+
+        private void SetMenuButtons(bool value)
+        {
+            for (int i = 0; i < _menuButtons.Count; i++)
+                if (_menuButtons[i] != null) _menuButtons[i].interactable = value;
+        }
+
+        private static void SelectFirstButton(GameObject screen)
+        {
+            Button button = screen.GetComponentInChildren<Button>(true);
+            if (button != null && UnityEngine.EventSystems.EventSystem.current != null)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(button.gameObject);
+        }
+
+        private static void AddListener(Button button, UnityEngine.Events.UnityAction action)
+        {
+            button.onClick.AddListener(action);
+        }
+
+        private void OnPausePerformed(InputAction.CallbackContext context) => TogglePause();
+
+        private void OnPauseStateChanged(PauseStateChangedEvent state)
+        {
+            if (state.IsPaused) animator?.Open();
+            else animator?.Close();
+        }
+
+        private void ResumeAfterClose()
+        {
+            if (_pauseService != null && _pauseService.IsPaused)
+                _pauseService.Resume();
+        }
+
+        private void SynchronizeVisualState()
+        {
+            if (_pauseService != null && _pauseService.IsPaused) animator?.Open();
+            else animator?.Close();
+        }
+
+        private bool TryResolvePauseService()
+        {
+            if (_pauseService != null) return true;
+            return ServiceLocator.TryGet(out _pauseService);
+        }
+
+        private void ResolveServices()
+        {
+            ServiceLocator.TryGet(out _pauseService);
+            ServiceLocator.TryGet(out _eventBus);
+        }
+    }
+}

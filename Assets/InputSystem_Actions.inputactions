@@ -334,8 +334,41 @@
                 },
                 {
                     "name": "",
-                    "id": "9c07ad9b-5c33-4e1b-9edd-ec1ab6134a53",
-                    "path": "<Keyboard>/e",
+                    "id": "055f9b74-a90a-4b69-8930-df6e92d07243",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "MagneticAV",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8f151ba7-ba3c-42ad-9724-8b58c3d33844",
+                    "path": "<Gamepad>/rightTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "MagneticAV",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "26e8e6e6-977f-4529-a84c-e7fc48dee382",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "MagneticAV",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7f5c2ed2-58a3-4995-8804-db89acaebbdf",
+                    "path": "<Keyboard>/ctrl",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",

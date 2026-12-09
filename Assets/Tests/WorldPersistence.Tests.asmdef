@@ -12,6 +12,7 @@
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": true,
+    "testAssemblies": true,
     "precompiledReferences": [
         "nunit.framework.dll"
     ],

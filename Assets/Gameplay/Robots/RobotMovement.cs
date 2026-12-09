@@ -30,6 +30,8 @@ namespace SenacJam.Gameplay.Robots
         private Transform rotationTarget;
         [SerializeField, Min(0f), Tooltip("Velocidade de rotação do visual em graus por segundo.")]
         private float rotationSpeed = 720f;
+        [SerializeField, Tooltip("Correção horizontal da frente do modelo, em graus.")]
+        private float rotationOffsetY;
         [SerializeField] private bool showGizmos;
 
         private InputAction _moveAction;
@@ -194,6 +196,7 @@ namespace SenacJam.Gameplay.Robots
                 return;
 
             Quaternion targetRotation = Quaternion.LookRotation(horizontalMovement.normalized, Vector3.up);
+            targetRotation *= Quaternion.Euler(0f, rotationOffsetY, 0f);
             rotationTarget.rotation = Quaternion.RotateTowards(
                 rotationTarget.rotation,
                 targetRotation,

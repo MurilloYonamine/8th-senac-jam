@@ -3,12 +3,11 @@
  * Data: 08/12/2026
  * Descrição: Integra a apresentação do menu aos serviços de pausa e entrada.
  */
+using SenacJam.Core.Events;
 using SenacJam.Core.Services.Pause;
 using SenacJam.Core.Services.ServiceLocator;
-using SenacJam.Core.Events;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace SenacJam.UI.Pause
 {
@@ -16,70 +15,109 @@ namespace SenacJam.UI.Pause
     {
         [SerializeField] private PauseMenuAnimator animator;
         [SerializeField] private InputActionReference pauseAction;
-        [SerializeField] private string menuSceneName = "MainMenu";
 
         private IPauseService _pauseService;
         private IEventBus _eventBus;
+        private InputAction _activePauseAction;
+        private bool _enabledPauseAction;
 
         private void Awake()
         {
-            _pauseService = ServiceLocator.TryGet(out IPauseService service) ? service : null;
-            ServiceLocator.TryGet(out _eventBus);
-            if (pauseAction != null) pauseAction.action.Enable();
+            ResolveServices();
         }
 
         private void OnEnable()
         {
-            if (_eventBus == null) ServiceLocator.TryGet(out _eventBus);
-            if (pauseAction != null) pauseAction.action.performed += OnPausePerformed;
-            _eventBus?.Subscribe<PauseStateChangedEvent>(OnPauseStateChanged);
+            ResolveServices();
+
+            if (_eventBus != null)
+                _eventBus.Subscribe<PauseStateChangedEvent>(OnPauseStateChanged);
+
+            _activePauseAction = pauseAction != null ? pauseAction.action : null;
+            if (_activePauseAction != null)
+            {
+                _activePauseAction.performed += OnPausePerformed;
+                _enabledPauseAction = !_activePauseAction.enabled;
+                if (_enabledPauseAction) _activePauseAction.Enable();
+            }
+
+            SynchronizeVisualState();
         }
 
         private void OnDisable()
         {
-            if (pauseAction != null) pauseAction.action.performed -= OnPausePerformed;
-            _eventBus?.Unsubscribe<PauseStateChangedEvent>(OnPauseStateChanged);
-        }
+            if (_activePauseAction != null)
+            {
+                _activePauseAction.performed -= OnPausePerformed;
+                if (_enabledPauseAction) _activePauseAction.Disable();
+            }
 
-        private void Update()
-        {
-            if (pauseAction == null && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                TogglePause();
+            _activePauseAction = null;
+            _enabledPauseAction = false;
+            _eventBus?.Unsubscribe<PauseStateChangedEvent>(OnPauseStateChanged);
         }
 
         public void TogglePause()
         {
-            if (animator != null && animator.IsAnimating) return;
-            if (_pauseService == null && !ServiceLocator.TryGet(out _pauseService)) return;
-            _pauseService.TogglePause();
-            if (_eventBus == null && animator != null)
-            {
-                if (_pauseService.IsPaused) animator.Open();
-                else animator.Close();
-            }
+            if (!TryResolvePauseService()) return;
+
+            if (_pauseService.IsPaused)
+                Resume();
+            else
+                _pauseService.Pause();
         }
 
         public void Resume()
         {
-            if (_pauseService == null && !ServiceLocator.TryGet(out _pauseService)) return;
-            if (_pauseService.IsPaused) _pauseService.Resume();
-            if (_eventBus == null && animator != null) animator.Close();
-        }
+            if (!TryResolvePauseService() || !_pauseService.IsPaused) return;
 
-        public void LoadMainMenu()
-        {
-            Resume();
-            if (!string.IsNullOrEmpty(menuSceneName) && Application.CanStreamedLevelBeLoaded(menuSceneName))
-                SceneManager.LoadScene(menuSceneName);
+            if (animator != null)
+                animator.Close(ResumeAfterClose);
+            else
+                _pauseService.Resume();
         }
 
         private void OnPausePerformed(InputAction.CallbackContext context) => TogglePause();
 
         private void OnPauseStateChanged(PauseStateChangedEvent state)
         {
-            if (animator == null || animator.IsAnimating) return;
-            if (state.IsPaused) animator.Open();
-            else animator.Close();
+            if (animator == null) return;
+
+            if (state.IsPaused)
+                animator.Open();
+            else
+                animator.Close();
+        }
+
+        private void ResumeAfterClose()
+        {
+            if (_pauseService != null && _pauseService.IsPaused)
+                _pauseService.Resume();
+        }
+
+        private void SynchronizeVisualState()
+        {
+            if (animator == null) return;
+
+            if (_pauseService != null && _pauseService.IsPaused)
+                animator.Open();
+            else
+                animator.Close();
+        }
+
+        private bool TryResolvePauseService()
+        {
+            if (_pauseService != null) return true;
+
+            return ServiceLocator.TryGet(out _pauseService);
+        }
+
+        private void ResolveServices()
+        {
+            if (ServiceLocator.TryGet(out IPauseService pauseService))
+                _pauseService = pauseService;
+            if (ServiceLocator.TryGet(out IEventBus eventBus))
+                _eventBus = eventBus;
         }
     }
 }

@@ -32,19 +32,34 @@ namespace SenacJam.Editor
 
             GameObject overlayObject = CreateUI("Overlay", root.transform);
             CanvasGroup overlay = overlayObject.AddComponent<CanvasGroup>();
+            overlay.alpha = 0f;
+            overlay.interactable = false;
+            overlay.blocksRaycasts = false;
             Image overlayImage = overlayObject.AddComponent<Image>();
             overlayImage.color = new Color(0.015f, 0.02f, 0.04f, 1f);
             Stretch(overlayObject.GetComponent<RectTransform>());
             overlayObject.AddComponent<RectMask2D>();
 
             GameObject content = CreateUI("Content", root.transform);
+            CanvasGroup contentGroup = content.AddComponent<CanvasGroup>();
+            contentGroup.alpha = 0f;
+            contentGroup.interactable = false;
+            contentGroup.blocksRaycasts = false;
             RectTransform contentRect = content.GetComponent<RectTransform>();
             contentRect.anchorMin = new Vector2(0.5f, 0.5f);
             contentRect.anchorMax = new Vector2(0.5f, 0.5f);
             contentRect.sizeDelta = new Vector2(620f, 500f);
 
-            TextMeshProUGUI title = CreateText("PAUSED", content.transform, 64f, TextAlignmentOptions.Center);
-            title.rectTransform.anchoredPosition = new Vector2(0f, 150f);
+            GameObject titleMaskObject = CreateUI("TitleMask", content.transform);
+            RectTransform titleMask = titleMaskObject.GetComponent<RectTransform>();
+            titleMask.anchorMin = titleMask.anchorMax = new Vector2(0.5f, 0.5f);
+            titleMask.sizeDelta = new Vector2(620f, 100f);
+            titleMask.anchoredPosition = new Vector2(0f, 150f);
+            titleMaskObject.AddComponent<RectMask2D>();
+
+            TextMeshProUGUI title = CreateText("PAUSED", titleMaskObject.transform, 64f, TextAlignmentOptions.Center);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            title.rectTransform.anchoredPosition = Vector2.zero;
             title.rectTransform.sizeDelta = new Vector2(620f, 100f);
 
             GameObject lineObject = CreateUI("Line", content.transform);
@@ -57,6 +72,7 @@ namespace SenacJam.Editor
 
             string[] labels = { "RESUME", "RESTART", "MAIN MENU" };
             RectTransform[] options = new RectTransform[labels.Length];
+            CanvasGroup[] optionGroups = new CanvasGroup[labels.Length];
             TMP_Text[] optionTexts = new TMP_Text[labels.Length];
             Button[] buttons = new Button[labels.Length];
             for (int i = 0; i < labels.Length; i++)
@@ -67,17 +83,37 @@ namespace SenacJam.Editor
                 optionRect.sizeDelta = new Vector2(620f, 60f);
                 optionRect.anchoredPosition = new Vector2(0f, 25f - i * 72f);
                 buttons[i] = option.AddComponent<Button>();
+                optionGroups[i] = option.AddComponent<CanvasGroup>();
+                optionGroups[i].alpha = 0f;
+                optionGroups[i].interactable = false;
+                optionGroups[i].blocksRaycasts = false;
                 TextMeshProUGUI text = CreateText(labels[i], option.transform, 30f, TextAlignmentOptions.Center);
+                buttons[i].targetGraphic = text;
                 Stretch(text.rectTransform);
                 optionTexts[i] = text;
                 options[i] = optionRect;
             }
 
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Navigation navigation = buttons[i].navigation;
+                navigation.mode = Navigation.Mode.Explicit;
+                navigation.wrapAround = false;
+                navigation.selectOnUp = i > 0 ? buttons[i - 1] : null;
+                navigation.selectOnDown = i + 1 < buttons.Length ? buttons[i + 1] : null;
+                navigation.selectOnLeft = null;
+                navigation.selectOnRight = null;
+                buttons[i].navigation = navigation;
+            }
+
             SerializedObject animator = new SerializedObject(root.GetComponent<PauseMenuAnimator>());
             Set(animator, "overlay", overlay);
+            Set(animator, "content", contentGroup);
             Set(animator, "title", title.rectTransform);
+            Set(animator, "titleMask", titleMask);
             Set(animator, "line", line);
             Set(animator, "options", options);
+            Set(animator, "optionGroups", optionGroups);
             Set(animator, "optionLabels", optionTexts);
             Set(animator, "optionButtons", buttons);
             animator.ApplyModifiedPropertiesWithoutUndo();

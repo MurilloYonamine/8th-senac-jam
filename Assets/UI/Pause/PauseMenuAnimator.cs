@@ -1,48 +1,31 @@
 /*
  * Autor: Murillo Gomes Yonamine
- * Data: 08/12/2026
- * Descrição: Centraliza as animações DOTween do menu de pausa.
+ * Descrição: Faz somente a transição visual do menu de pausa.
  */
+using System;
 using DG.Tweening;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace SenacJam.UI.Pause
 {
     public sealed class PauseMenuAnimator : MonoBehaviour
     {
-        [Header("Visual elements")]
         [SerializeField] private CanvasGroup overlay;
-        [SerializeField] private RectTransform title;
-        [SerializeField] private RectTransform line;
-        [SerializeField] private RectTransform[] options;
-        [SerializeField] private TMP_Text[] optionLabels;
-        [SerializeField] private Button[] optionButtons;
-
-        [Header("Timings")]
-        [Min(0f)] [SerializeField] private float overlayDuration = 0.22f;
-        [Min(0f)] [SerializeField] private float titleDuration = 0.3f;
-        [Min(0f)] [SerializeField] private float lineDuration = 0.24f;
-        [Min(0f)] [SerializeField] private float optionDuration = 0.2f;
-        [Min(0f)] [SerializeField] private float optionInterval = 0.06f;
-        [Min(0f)] [SerializeField] private float titleRevealOffset = 70f;
-        [Min(0f)] [SerializeField] private float optionEntryOffset = 90f;
+        [SerializeField] private CanvasGroup content;
+        [Min(0f)] [SerializeField] private float duration = 0.25f;
         [Range(0f, 1f)] [SerializeField] private float overlayOpacity = 0.82f;
-        [SerializeField] private Color normalColor = Color.white;
-        [SerializeField] private Color selectedColor = new Color(1f, 0.72f, 0.2f);
 
         private Sequence _transition;
-        private Vector2 _titleShownPosition;
-        private Vector2[] _optionShownPositions;
         private bool _isOpen;
+        private bool _isTransitioning;
+        private Action _closeComplete;
 
-        public bool IsAnimating => _transition != null && _transition.IsActive();
+        public CanvasGroup Content => content;
         public bool IsOpen => _isOpen;
+        public bool IsAnimating => _isTransitioning;
 
         private void Awake()
         {
-            CacheShownPositions();
             ResetVisualState();
         }
 
@@ -53,82 +36,81 @@ namespace SenacJam.UI.Pause
 
         public void Open()
         {
-            if (_isOpen && !IsAnimating) return;
+            if (_isOpen && !_isTransitioning) return;
+
             _isOpen = true;
-            PlayTransition(true);
+            _closeComplete = null;
+            Play(true);
         }
 
-        public void Close()
+        public void Close(Action onComplete = null)
         {
-            if (!_isOpen && !IsAnimating) return;
-            _isOpen = false;
-            PlayTransition(false);
-        }
-
-        public void SetSelected(int index)
-        {
-            for (int i = 0; i < optionLabels.Length; i++)
+            if (onComplete != null) _closeComplete += onComplete;
+            if (!_isOpen)
             {
-                Color target = i == index ? selectedColor : normalColor;
-                optionLabels[i].DOColor(target, 0.12f).SetUpdate(true);
+                InvokeCloseComplete();
+                return;
             }
+
+            _isOpen = false;
+            Play(false);
         }
 
-        private void PlayTransition(bool opening)
+        private void Play(bool opening)
         {
             _transition?.Kill();
-            SetButtonsInteractable(false);
+            _isTransitioning = true;
 
-            if (opening) ResetVisualState();
-            else SetButtonsInteractable(false);
+            if (overlay != null) overlay.blocksRaycasts = true;
+            if (content != null) content.blocksRaycasts = true;
+            if (content != null) content.interactable = opening;
 
-            _transition = DOTween.Sequence().SetUpdate(true);
+            Sequence sequence = DOTween.Sequence().SetUpdate(true);
+            _transition = sequence;
+
             if (overlay != null)
-                _transition.Join(overlay.DOFade(opening ? overlayOpacity : 0f, overlayDuration).SetEase(opening ? Ease.OutCubic : Ease.InCubic));
-            if (line != null)
-                _transition.Join(line.DOScaleX(opening ? 1f : 0f, lineDuration).SetEase(opening ? Ease.OutCubic : Ease.InCubic));
-            if (title != null)
-                _transition.Join(title.DOAnchorPosY(opening ? _titleShownPosition.y : _titleShownPosition.y - titleRevealOffset, titleDuration)
-                    .SetEase(opening ? Ease.OutCubic : Ease.InCubic));
+                sequence.Join(overlay.DOFade(opening ? overlayOpacity : 0f, duration));
+            if (content != null)
+                sequence.Join(content.DOFade(opening ? 1f : 0f, duration));
 
-            for (int i = 0; i < options.Length; i++)
+            sequence.OnComplete(() =>
             {
-                if (options[i] == null) continue;
-                float delay = i * optionInterval;
-                float targetX = opening ? _optionShownPositions[i].x : _optionShownPositions[i].x + optionEntryOffset;
-                _transition.Insert(delay, options[i].DOAnchorPosX(targetX, optionDuration)
-                    .SetEase(opening ? Ease.OutCubic : Ease.InCubic));
-            }
-
-            _transition.OnComplete(() =>
-            {
-                if (!opening) ResetVisualState();
-                SetButtonsInteractable(opening);
+                _isTransitioning = false;
+                if (!opening)
+                {
+                    if (overlay != null) overlay.blocksRaycasts = false;
+                    if (content != null)
+                    {
+                        content.blocksRaycasts = false;
+                        content.interactable = false;
+                    }
+                    InvokeCloseComplete();
+                }
             });
-        }
-
-        private void CacheShownPositions()
-        {
-            if (title != null) _titleShownPosition = title.anchoredPosition;
-            _optionShownPositions = new Vector2[options.Length];
-            for (int i = 0; i < options.Length; i++)
-                if (options[i] != null) _optionShownPositions[i] = options[i].anchoredPosition;
         }
 
         private void ResetVisualState()
         {
-            if (overlay != null) overlay.alpha = 0f;
-            if (line != null) line.localScale = new Vector3(0f, 1f, 1f);
-            if (title != null) title.anchoredPosition = _titleShownPosition + Vector2.down * titleRevealOffset;
-            for (int i = 0; i < options.Length; i++)
-                if (options[i] != null) options[i].anchoredPosition = _optionShownPositions[i] + Vector2.right * optionEntryOffset;
-            SetButtonsInteractable(false);
+            if (overlay != null)
+            {
+                overlay.alpha = 0f;
+                overlay.interactable = false;
+                overlay.blocksRaycasts = false;
+            }
+
+            if (content != null)
+            {
+                content.alpha = 0f;
+                content.interactable = false;
+                content.blocksRaycasts = false;
+            }
         }
 
-        private void SetButtonsInteractable(bool value)
+        private void InvokeCloseComplete()
         {
-            for (int i = 0; i < optionButtons.Length; i++)
-                if (optionButtons[i] != null) optionButtons[i].interactable = value;
+            Action callback = _closeComplete;
+            _closeComplete = null;
+            callback?.Invoke();
         }
     }
 }

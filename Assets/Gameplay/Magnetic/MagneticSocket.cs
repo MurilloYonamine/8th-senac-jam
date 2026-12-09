@@ -3,15 +3,23 @@
  */
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace SenacJam.Gameplay.Magnetic
 {
+    [Serializable]
+    public sealed class MagneticCargoSocketEvent : UnityEvent<MagneticCargo> { }
+
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider))]
     public sealed class MagneticSocket : MonoBehaviour
     {
         [SerializeField] private MagneticColor acceptedColor = MagneticColor.Red;
         [SerializeField] private Transform snapPoint;
+
+        [Header("Integração")]
+        [SerializeField] private MagneticCargoSocketEvent onCargoAccepted =
+            new MagneticCargoSocketEvent();
 
         public event Action<MagneticCargo> CargoAccepted;
         public MagneticColor AcceptedColor => acceptedColor;
@@ -26,7 +34,10 @@ namespace SenacJam.Gameplay.Magnetic
         {
             MagneticCargo cargo = other.GetComponentInParent<MagneticCargo>();
             if (cargo != null && cargo.TryAcceptDestination(SnapPoint, acceptedColor))
+            {
+                onCargoAccepted.Invoke(cargo);
                 CargoAccepted?.Invoke(cargo);
+            }
         }
     }
 }

@@ -1,10 +1,15 @@
 /*
  * Description: Transporte físico opcional para caixas e peças magnéticas.
  */
+using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace SenacJam.Gameplay.Magnetic
 {
+    [Serializable]
+    public sealed class MagneticCargoAcceptedEvent : UnityEvent { }
+
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody), typeof(MagneticInteractionTarget))]
     public sealed class MagneticCargo : MonoBehaviour
@@ -14,9 +19,13 @@ namespace SenacJam.Gameplay.Magnetic
         [SerializeField] private Transform plannedDestination;
         [SerializeField, Min(0f)] private float destinationTolerance = 0.2f;
 
+        [Header("Feedback")]
+        [SerializeField] private MagneticCargoAcceptedEvent onAccepted = new MagneticCargoAcceptedEvent();
+
         public Rigidbody Body => _body;
         public bool IsAccepted { get; private set; }
         public Transform PlannedDestination => plannedDestination;
+        public event Action<MagneticCargo> Accepted;
 
         private Rigidbody _body;
         private Vector3 _desiredVelocity;
@@ -95,6 +104,8 @@ namespace SenacJam.Gameplay.Magnetic
             _body.position = destination.position;
             _body.rotation = destination.rotation;
             IsAccepted = true;
+            onAccepted.Invoke();
+            Accepted?.Invoke(this);
             return true;
         }
 

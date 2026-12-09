@@ -12,6 +12,8 @@ namespace SenacJam.Gameplay.CameraSystem
         CameraViewMode CurrentMode { get; }
         CameraZone CurrentZoneA { get; }
         CameraZone CurrentZoneV { get; }
+        bool TryGetMovementBasis(CameraRobotSlot slot, out Vector3 forward, out Vector3 right);
+        void SetZoneEvaluationSuspended(bool suspended);
         void RegisterSubject(CameraSubject subject);
         void UnregisterSubject(CameraSubject subject);
         void SetCombined(bool combined);

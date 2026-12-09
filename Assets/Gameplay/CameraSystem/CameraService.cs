@@ -177,7 +177,7 @@ namespace SenacJam.Gameplay.CameraSystem
         public void RebuildAfterWorldRestore()
         {
             ConfigureOutputCameras();
-            EvaluateZones(force: true);
+            EvaluateZones(force: true, immediate: true);
         }
 
         public void OnPause()
@@ -192,7 +192,7 @@ namespace SenacJam.Gameplay.CameraSystem
             _viewportTransition?.Play();
         }
 
-        private void EvaluateZones(bool force)
+        private void EvaluateZones(bool force, bool immediate = false)
         {
             CameraZone resolvedA = ResolveZone(subjectA, _lastZoneA);
             CameraZone resolvedV = ResolveZone(subjectV, _lastZoneV);
@@ -203,7 +203,7 @@ namespace SenacJam.Gameplay.CameraSystem
             _lastZoneA = resolvedA ?? _lastZoneA;
             _lastZoneV = resolvedV ?? _lastZoneV;
             CameraViewMode nextMode = ResolveMode();
-            ApplyComposition(nextMode);
+            ApplyComposition(nextMode, immediate);
         }
 
         private CameraViewMode ResolveMode()
@@ -252,7 +252,7 @@ namespace SenacJam.Gameplay.CameraSystem
             return lastZone;
         }
 
-        private void ApplyComposition(CameraViewMode nextMode)
+        private void ApplyComposition(CameraViewMode nextMode, bool immediate = false)
         {
             CameraViewMode previous = _currentMode;
             _currentMode = nextMode;
@@ -278,7 +278,10 @@ namespace SenacJam.Gameplay.CameraSystem
             }
 
             bool split = nextMode == CameraViewMode.Split;
-            AnimateViewports(split);
+            if (immediate)
+                ApplyViewportsImmediate(split);
+            else
+                AnimateViewports(split);
             PublishModeChanged(previous, nextMode);
         }
 
@@ -376,6 +379,26 @@ namespace SenacJam.Gameplay.CameraSystem
                 if (!shouldShowV && outputCameraV != null)
                     outputCameraV.gameObject.SetActive(false);
             });
+        }
+
+        private void ApplyViewportsImmediate(bool split)
+        {
+            if (outputCameraA == null) return;
+            _viewportTransition?.Kill();
+            outputCameraA.rect = split
+                ? new Rect(0f, 0f, 0.5f, 1f)
+                : new Rect(0f, 0f, 1f, 1f);
+            bool showV = split && outputCameraV != null;
+            if (outputCameraV != null)
+            {
+                outputCameraV.rect = new Rect(0.5f, 0f, 0.5f, 1f);
+                outputCameraV.gameObject.SetActive(showV);
+            }
+            if (splitCanvas != null)
+                splitCanvas.gameObject.SetActive(split);
+            if (splitDivider != null)
+                splitDivider.sizeDelta = new Vector2(split ? dividerWidth : 0f,
+                    splitDivider.sizeDelta.y);
         }
 
         private void PublishModeChanged(CameraViewMode previous, CameraViewMode next)

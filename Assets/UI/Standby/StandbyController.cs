@@ -39,6 +39,7 @@ namespace SenacJam.UI.Standby
             _waking = false;
             _waitingForRelease = HasAnyButtonHeld();
             _gameState.RequestStateChange(GameState.Standby);
+            Time.timeScale = 0f;
             standbyCanvasGroup.alpha = 1f;
             _pulse?.Kill();
             _pulse = DOTween.Sequence()
@@ -70,6 +71,9 @@ namespace SenacJam.UI.Standby
             _gameState.RequestStateChange(GameState.WakingUp);
             yield return new WaitForSecondsRealtime(wakeDuration);
             standbyCanvasGroup.alpha = 0f;
+            while (HasAnyButtonHeld())
+                yield return null;
+            Time.timeScale = 1f;
             _gameState.RequestStateChange(GameState.Playing);
             _waking = false;
         }

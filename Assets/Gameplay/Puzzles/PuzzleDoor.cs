@@ -28,6 +28,8 @@ namespace SenacJam.Gameplay.Puzzles
 
         public bool IsOpen => _isOpen;
         public bool IsPermanent => _isPermanent;
+        public bool IsHeldByPressure => _pressureSources.Count > 0;
+        public bool IsTemporaryCountdownActive => _closeRoutine != null;
 
         public void RestorePermanent()
         {

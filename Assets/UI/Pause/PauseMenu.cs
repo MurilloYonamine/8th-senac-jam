@@ -122,15 +122,17 @@ namespace SenacJam.UI.Pause
         public async void ConfirmNewGame()
         {
             SetMenuButtons(false);
+            if (ServiceLocator.TryGet(out IGameStateService gameState))
+                gameState.RequestStateChange(GameState.Loading);
+            Time.timeScale = 0f;
             if (!ServiceLocator.TryGet(out _saveService) || !_saveService.DeleteProgress())
             {
+                Time.timeScale = 1f;
                 SetMenuButtons(true);
                 return;
             }
 
             HideScreen();
-            if (_pauseService != null && _pauseService.IsPaused)
-                _pauseService.Resume();
             if (!ServiceLocator.TryGet(out _sceneService))
                 return;
 

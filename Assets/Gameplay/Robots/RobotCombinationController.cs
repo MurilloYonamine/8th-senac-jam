@@ -128,9 +128,8 @@ namespace SenacJam.Gameplay.Robots
             if (!_session.CanCombine(distance))
                 return false;
 
-            if (ServiceLocator.TryGet(out ISaveService saveService) &&
-                !saveService.SaveNow("before-combination"))
-                return false;
+            if (ServiceLocator.TryGet(out ISaveService saveService))
+                saveService.SaveNow("before-combination");
 
             _isAnimating = true;
             AnimationStateChanged?.Invoke(true);

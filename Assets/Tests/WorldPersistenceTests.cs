@@ -193,5 +193,32 @@ namespace SenacJam.Tests
             string json = JsonUtility.ToJson(data);
             Assert.That(SaveSerializer.TryDeserialize(json, out _, out _), Is.False);
         }
+
+        [Test]
+        public void SerializerRejectsAcceptedCargoWithoutSocket()
+        {
+            SaveData data = SaveData.CreateInitial("SampleScene");
+            data.magneticCargo.Add(new CargoSaveState
+            {
+                identity = "cargo-1",
+                accepted = true,
+                valid = true,
+                position = new Vector3Data(Vector3.zero),
+                rotation = new QuaternionData(Quaternion.identity)
+            });
+            Assert.That(SaveSerializer.TryDeserialize(JsonUtility.ToJson(data),
+                out _, out _), Is.False);
+        }
+
+        [Test]
+        public void UnsafeSaveKeepsPendingRequestForLaterSafeState()
+        {
+            var service = new SaveService(new EventBus(), new SaveFileStorage(_root));
+            service.Initialize("SampleScene");
+            service.SetSnapshotProvider(() => null);
+            service.MarkWorldDirty();
+            Assert.That(service.SaveNow("unsafe"), Is.False);
+            Assert.That(service.IsDirty, Is.True);
+        }
     }
 }

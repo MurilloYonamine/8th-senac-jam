@@ -36,6 +36,7 @@ namespace SenacJam.Core.Services.Save
 
         public event Action SaveStarted;
         public event Action SaveCompleted;
+        public event Action<string> SaveSkipped;
         public event Action<string> SaveFailed;
         public event Action LoadCompleted;
         public event Action<string> LoadFailed;
@@ -130,8 +131,7 @@ namespace SenacJam.Core.Services.Save
                 if (!_dirty && _lastSafeSnapshot != null &&
                     AreEquivalent(snapshot, _lastSafeSnapshot))
                 {
-                    SaveCompleted?.Invoke();
-                    _eventBus.Publish(new SaveCompletedEvent(snapshot.sceneId));
+                    SaveSkipped?.Invoke("Estado já salvo.");
                     return true;
                 }
                 string json = SaveSerializer.Serialize(snapshot);

@@ -16,6 +16,7 @@ namespace SenacJam.Core.Services.Save
         bool IsRestoreInProgress { get; }
         event Action SaveStarted;
         event Action SaveCompleted;
+        event Action<string> SaveSkipped;
         event Action<string> SaveFailed;
         event Action LoadCompleted;
         event Action<string> LoadFailed;

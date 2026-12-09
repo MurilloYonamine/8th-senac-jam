@@ -107,7 +107,7 @@ namespace SenacJam.Core.Bootstrap
             _startupComplete = false;
             _startupRoutineStarted = false;
             _shuttingDown = false;
-            Time.timeScale = 1f;
+            Time.timeScale = 0f;
             _gameStateService?.RequestStateChange(GameState.Loading);
             ResolveSceneIntegrations();
             _worldPersistence?.Configure(_saveService, scene.name);

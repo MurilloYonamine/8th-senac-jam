@@ -39,7 +39,11 @@ namespace SenacJam.Core.Services.GameState
                 case GameState.None:
                     return next == GameState.Loading || next == GameState.Playing;
                 case GameState.Loading:
-                    return next == GameState.Playing || next == GameState.GameOver;
+                    return next == GameState.Standby || next == GameState.Playing || next == GameState.GameOver;
+                case GameState.Standby:
+                    return next == GameState.WakingUp || next == GameState.Loading || next == GameState.GameOver;
+                case GameState.WakingUp:
+                    return next == GameState.Playing || next == GameState.Loading || next == GameState.GameOver;
                 case GameState.Playing:
                     return next == GameState.Loading || next == GameState.Paused || next == GameState.GameOver;
                 case GameState.Paused:

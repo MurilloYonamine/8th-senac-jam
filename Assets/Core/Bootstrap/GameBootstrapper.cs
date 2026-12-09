@@ -7,8 +7,10 @@ using System.Collections;
 using SenacJam.Core.Events;
 using SenacJam.Core.Services.GameState;
 using SenacJam.Core.Services.Pause;
+using SenacJam.Core.Services.Save;
 using SenacJam.Core.Services.Scene;
 using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.UI.Standby;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -22,6 +24,9 @@ namespace SenacJam.Core.Bootstrap
         private GameStateService _gameStateService;
         private SceneService _sceneService;
         private PauseService _pauseService;
+        private SaveService _saveService;
+        private WorldPersistenceCoordinator _worldPersistence;
+        private StandbyController _standbyController;
         private bool _initialized;
         private bool _startupComplete;
         private bool _startupRoutineStarted;
@@ -90,15 +95,20 @@ namespace SenacJam.Core.Bootstrap
             _gameStateService = new GameStateService(_eventBus);
             _sceneService = new SceneService(_eventBus);
             _pauseService = new PauseService(_gameStateService, _eventBus);
+            _saveService = new SaveService(_eventBus);
+            _worldPersistence = gameObject.AddComponent<WorldPersistenceCoordinator>();
+            _standbyController = gameObject.AddComponent<StandbyController>();
 
             ServiceLocator.Register<IEventBus>(_eventBus);
             ServiceLocator.Register<IGameStateService>(_gameStateService);
             ServiceLocator.Register<ISceneService>(_sceneService);
             ServiceLocator.Register<IPauseService>(_pauseService);
+            ServiceLocator.Register<ISaveService>(_saveService);
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            _worldPersistence?.Configure(_saveService, scene.name);
             BeginGameplayStartup();
         }
 
@@ -122,8 +132,10 @@ namespace SenacJam.Core.Bootstrap
             if (_startupComplete || _gameStateService == null)
                 yield break;
 
+            _gameStateService.RequestStateChange(GameState.Loading);
+            yield return null;
+            _standbyController?.Begin();
             _startupComplete = true;
-            _gameStateService.RequestStateChange(GameState.Playing);
         }
 
         private void OnApplicationQuitting()
@@ -147,6 +159,9 @@ namespace SenacJam.Core.Bootstrap
             _pauseService = null;
             _sceneService = null;
             _gameStateService = null;
+            _saveService = null;
+            _worldPersistence = null;
+            _standbyController = null;
             _eventBus = null;
             _initialized = false;
         }

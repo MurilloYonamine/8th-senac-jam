@@ -4,6 +4,7 @@
  * Description: Aplica movimento relativo à câmera com bloqueio direcional temporário.
  */
 using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.Core.Services.GameState;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Gameplay.Magnetic;
 using UnityEngine;
@@ -35,6 +36,9 @@ namespace SenacJam.Gameplay.Robots
         private MagneticInteractor _magneticInteractor;
         private Rigidbody _body;
         private Vector3 _pendingMovement;
+
+        public CameraRobotSlot Slot => slot;
+        public Rigidbody Body => _body;
 
         private void Awake()
         {
@@ -69,6 +73,14 @@ namespace SenacJam.Gameplay.Robots
 
         private void Update()
         {
+            if (ServiceLocator.TryGet(out IGameStateService state) &&
+                state.CurrentState != GameState.Playing)
+            {
+                ResetDirectionLock();
+                _pendingMovement = Vector3.zero;
+                return;
+            }
+
             if (slot == CameraRobotSlot.V && _parentMovement != null)
             {
                 ResetDirectionLock();

@@ -4,6 +4,8 @@
  * Description: Coordena os inputs e a combinação temporária dos robôs A e V.
  */
 using System;
+using SenacJam.Core.Services.GameState;
+using SenacJam.Core.Services.ServiceLocator;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -78,6 +80,10 @@ namespace SenacJam.Gameplay.Robots
 
         private void Update()
         {
+            if (ServiceLocator.TryGet(out IGameStateService state) &&
+                state.CurrentState != GameState.Playing)
+                return;
+
             bool shouldSkipUpdate = robotA == null || robotV == null || _session == null;
             if (shouldSkipUpdate) return;
 

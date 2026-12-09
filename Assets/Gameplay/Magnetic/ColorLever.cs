@@ -27,6 +27,7 @@ namespace SenacJam.Gameplay.Magnetic
         private bool _activated;
 
         public bool IsActivated => _activated;
+        public event System.Action Activated;
 
         private void Awake()
         {
@@ -66,6 +67,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (audioSource != null && activationClip != null)
                 audioSource.PlayOneShot(activationClip);
             onActivated.Invoke();
+            Activated?.Invoke();
         }
 
         private IEnumerator AnimateHandle()

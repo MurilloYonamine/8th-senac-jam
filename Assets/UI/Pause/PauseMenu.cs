@@ -6,6 +6,10 @@ using System.Collections.Generic;
 using SenacJam.Core.Events;
 using SenacJam.Core.Services.Pause;
 using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.Core.Services.Save;
+using SenacJam.Core.Services.Scene;
+using SenacJam.Core.Services.GameState;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -19,10 +23,15 @@ namespace SenacJam.UI.Pause
         [SerializeField] private PauseAudioOptions audioOptions;
         [SerializeField] private GameObject creditsScreen;
         [SerializeField] private GameObject optionsScreen;
+        [SerializeField] private GameObject newGameScreen;
+        [SerializeField] private Button newGameConfirmButton;
+        [SerializeField] private Button newGameCancelButton;
 
         private readonly List<Button> _menuButtons = new List<Button>();
         private IPauseService _pauseService;
         private IEventBus _eventBus;
+        private ISaveService _saveService;
+        private ISceneService _sceneService;
         private InputAction _activePauseAction;
         private bool _enabledPauseAction;
         private GameObject _currentScreen;
@@ -65,6 +74,11 @@ namespace SenacJam.UI.Pause
 
         public void TogglePause()
         {
+            if (ServiceLocator.TryGet(out IGameStateService gameState) &&
+                (gameState.CurrentState == GameState.Standby ||
+                 gameState.CurrentState == GameState.WakingUp ||
+                 gameState.CurrentState == GameState.Loading))
+                return;
             if (!TryResolvePauseService()) return;
             if (_pauseService.IsPaused) Resume();
             else _pauseService.Pause();
@@ -93,11 +107,40 @@ namespace SenacJam.UI.Pause
             HideScreen();
         }
 
-        public void Exit()
+        public void OpenNewGameConfirmation()
         {
+            ShowScreen(newGameScreen);
+            newGameCancelButton?.Select();
+        }
+
+        public void CancelNewGame()
+        {
+            HideScreen();
+        }
+
+        public async void ConfirmNewGame()
+        {
+            SetMenuButtons(false);
+            if (!ServiceLocator.TryGet(out _saveService) || !_saveService.DeleteProgress())
+            {
+                SetMenuButtons(true);
+                return;
+            }
+
             HideScreen();
             if (_pauseService != null && _pauseService.IsPaused)
                 _pauseService.Resume();
+            if (!ServiceLocator.TryGet(out _sceneService))
+                return;
+
+            await _sceneService.LoadAsync(_sceneService.ActiveScene.name);
+        }
+
+        public void Exit()
+        {
+            HideScreen();
+            ServiceLocator.TryGet(out _saveService);
+            _saveService?.SaveNow("exit");
 
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
@@ -119,6 +162,12 @@ namespace SenacJam.UI.Pause
                     AddListener(button, OpenCredits);
                 else if (buttonName == "OPTIONS")
                     AddListener(button, OpenOptions);
+                else if (buttonName == "NEW GAME" || buttonName == "NEWGAME")
+                    AddListener(button, OpenNewGameConfirmation);
+                else if (buttonName == "CONFIRM")
+                    newGameConfirmButton = button;
+                else if (buttonName == "CANCEL")
+                    newGameCancelButton = button;
                 else if (buttonName == "EXIT")
                     AddListener(button, Exit);
                 else if (buttonName == "BACK")
@@ -137,6 +186,9 @@ namespace SenacJam.UI.Pause
                 audioOptions.Initialize();
             PrepareScreen(creditsScreen);
             PrepareScreen(optionsScreen);
+            PrepareScreen(newGameScreen);
+            newGameConfirmButton?.onClick.AddListener(ConfirmNewGame);
+            newGameCancelButton?.onClick.AddListener(CancelNewGame);
         }
 
         private void PrepareScreen(GameObject screen)
@@ -224,6 +276,8 @@ namespace SenacJam.UI.Pause
         {
             ServiceLocator.TryGet(out _pauseService);
             ServiceLocator.TryGet(out _eventBus);
+            ServiceLocator.TryGet(out _saveService);
+            ServiceLocator.TryGet(out _sceneService);
         }
     }
 }

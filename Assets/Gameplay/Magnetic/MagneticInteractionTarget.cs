@@ -5,7 +5,6 @@
  */
 using System;
 using UnityEngine;
-using UnityEngine.Events;
 
 namespace SenacJam.Gameplay.Magnetic
 {
@@ -13,26 +12,39 @@ namespace SenacJam.Gameplay.Magnetic
     {
         [SerializeField] private MagneticColor requiredColor = MagneticColor.Red;
         [SerializeField] private bool consumeOnInteraction;
-        [SerializeField] private UnityEvent onInteracted = new UnityEvent();
 
         public MagneticColor RequiredColor => requiredColor;
-        public bool IsAvailable => isActiveAndEnabled && (!_consumed || !consumeOnInteraction);
+        public bool IsAvailable => isActiveAndEnabled &&
+            (!_consumed || !consumeOnInteraction) &&
+            _activeInteractor == null;
 
         public event Action<MagneticInteractionTarget> Interacted;
+        public event Action<MagneticInteractionTarget> InteractionEnded;
 
         private bool _consumed;
+        private MagneticInteractor _activeInteractor;
 
-        public bool TryInteract(MagneticColor sourceColor)
+        public bool TryInteract(MagneticInteractor interactor, MagneticColor sourceColor)
         {
-            if (!IsAvailable || !MagneticColorRules.CanInteract(sourceColor, requiredColor))
+            if (interactor == null || !IsAvailable ||
+                !MagneticColorRules.CanInteract(sourceColor, requiredColor))
                 return false;
 
             if (consumeOnInteraction)
                 _consumed = true;
 
-            onInteracted.Invoke();
+            _activeInteractor = interactor;
             Interacted?.Invoke(this);
             return true;
+        }
+
+        public void EndInteraction(MagneticInteractor interactor)
+        {
+            if (_activeInteractor != interactor)
+                return;
+
+            _activeInteractor = null;
+            InteractionEnded?.Invoke(this);
         }
 
         public void ResetInteraction()

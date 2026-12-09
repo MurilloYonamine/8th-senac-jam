@@ -1,7 +1,7 @@
 /*
  * Author: Murillo Gomes Yonamine
- * Date: 08/12/2026
- * Description: Aplica movimento relativo à câmera com bloqueio direcional temporário.
+ * Date: 09/12/2026
+ * Description: Aplica movimento relativo à câmera e sincroniza o parâmetro de animação do robô.
  */
 using System;
 using SenacJam.Core.Services.ServiceLocator;
@@ -22,6 +22,10 @@ namespace SenacJam.Gameplay.Robots
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private CameraRobotSlot slot;
         [SerializeField, Min(0f)] private float moveSpeed = 3f;
+        [SerializeField, Tooltip("Animator do robô. Se vazio, procura um Animator nos filhos.")]
+        private Animator animator;
+        [SerializeField, Tooltip("Parâmetro float compartilhado pelos controladores dos robôs.")]
+        private string animationSpeedParameter = "Speed";
         [SerializeField] private bool showGizmos;
 
         private InputAction _moveAction;
@@ -39,6 +43,7 @@ namespace SenacJam.Gameplay.Robots
         private Vector3 _pendingMovement;
         private Vector3 _lastObservedBodyPosition;
         private bool _hasObservedBodyPosition;
+        private int _animationSpeedParameterHash;
 
         public CameraRobotSlot Slot => slot;
         public Rigidbody Body => _body;
@@ -51,6 +56,7 @@ namespace SenacJam.Gameplay.Robots
             _body = GetComponent<Rigidbody>();
             _lastObservedBodyPosition = _body.position;
             _hasObservedBodyPosition = true;
+            ResolveAnimator();
             ConfigureInputAction();
         }
 
@@ -64,6 +70,7 @@ namespace SenacJam.Gameplay.Robots
             _moveAction?.Disable();
             _pendingMovement = Vector3.zero;
             _hasObservedBodyPosition = false;
+            SetAnimationSpeed(0f);
             ResetDirectionLock();
         }
 
@@ -135,9 +142,16 @@ namespace SenacJam.Gameplay.Robots
 
         private void FixedUpdate()
         {
-            if (_body == null || _body.isKinematic)
+            if (_body == null)
                 return;
 
+            if (_body.isKinematic)
+            {
+                SetAnimationSpeed(0f);
+                return;
+            }
+
+            float actualSpeed = 0f;
             if (!_hasObservedBodyPosition)
             {
                 _lastObservedBodyPosition = _body.position;
@@ -147,9 +161,13 @@ namespace SenacJam.Gameplay.Robots
             {
                 Vector3 actualDisplacement = _body.position - _lastObservedBodyPosition;
                 _lastObservedBodyPosition = _body.position;
+                actualSpeed = Time.fixedDeltaTime > 0f
+                    ? actualDisplacement.magnitude / Time.fixedDeltaTime
+                    : 0f;
                 if (actualDisplacement.sqrMagnitude > DirectionEpsilon)
                     MovementApplied?.Invoke(actualDisplacement.magnitude);
             }
+            SetAnimationSpeed(actualSpeed);
 
             if (_pendingMovement.sqrMagnitude <= Mathf.Epsilon)
                 return;
@@ -157,6 +175,46 @@ namespace SenacJam.Gameplay.Robots
             Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
             // TODO PEDRO: Coloca o audio aqui — passos A, V e AV, sincronizados com o movimento.
             _body.MovePosition(_body.position + displacement);
+        }
+
+        private void ResolveAnimator()
+        {
+            if (animator == null)
+                animator = GetComponentInChildren<Animator>(true);
+
+            _animationSpeedParameterHash = Animator.StringToHash(animationSpeedParameter);
+            if (animator == null || string.IsNullOrWhiteSpace(animationSpeedParameter))
+                return;
+
+            bool hasParameter = false;
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
+                if (parameter.nameHash == _animationSpeedParameterHash &&
+                    parameter.type == AnimatorControllerParameterType.Float)
+                {
+                    hasParameter = true;
+                    break;
+                }
+            }
+
+            if (!hasParameter)
+            {
+                Debug.LogWarning(
+                    $"O Animator de {name} não possui um parâmetro float '{animationSpeedParameter}'.",
+                    animator);
+                animator = null;
+            }
+        }
+
+        private void SetAnimationSpeed(float actualSpeed)
+        {
+            if (animator == null)
+                return;
+
+            float normalizedSpeed = moveSpeed > DirectionEpsilon
+                ? actualSpeed / moveSpeed
+                : actualSpeed;
+            animator.SetFloat(_animationSpeedParameterHash, Mathf.Clamp01(normalizedSpeed));
         }
 
         private void RefreshParentMovement()

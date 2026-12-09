@@ -42,7 +42,7 @@ namespace SenacJam.Gameplay.Magnetic
                 _body.constraints = _constraintsBeforeAcceptance;
                 _body.position = position;
                 _body.rotation = rotation;
-                _body.velocity = Vector3.zero;
+                _body.linearVelocity = Vector3.zero;
                 _body.angularVelocity = Vector3.zero;
                 IsAccepted = false;
             }

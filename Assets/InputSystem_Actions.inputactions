@@ -324,22 +324,11 @@
                 {
                     "name": "",
                     "id": "89dfe0af-6105-4675-b0bf-b8fc604e8e7e",
-                    "path": "<Gamepad>/rightTrigger",
+                    "path": "<Gamepad>/rightShoulder",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Gamepad",
                     "action": "MagneticV",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "055f9b74-a90a-4b69-8930-df6e92d07243",
-                    "path": "<Gamepad>/leftTrigger",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Gamepad",
-                    "action": "MagneticAV",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

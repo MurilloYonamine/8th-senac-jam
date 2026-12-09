@@ -54,5 +54,11 @@ namespace SenacJam.Gameplay.Robots
             IsCombined = false;
             RemainingTime = 0f;
         }
+
+        public void RestoreCombined(float remainingTime)
+        {
+            IsCombined = true;
+            RemainingTime = Mathf.Clamp(remainingTime, 0f, Duration);
+        }
     }
 }

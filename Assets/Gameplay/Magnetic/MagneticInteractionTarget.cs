@@ -88,6 +88,7 @@ namespace SenacJam.Gameplay.Magnetic
         public void RestoreConsumed()
         {
             _consumed = true;
+            _activeInteractor = null;
         }
     }
 }

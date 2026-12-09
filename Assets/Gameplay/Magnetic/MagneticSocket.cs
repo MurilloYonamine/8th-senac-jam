@@ -2,6 +2,7 @@
  * Description: Área de encaixe para uma carga magnética de cor compatível.
  */
 using System;
+using SenacJam.Core.Services.Save;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -24,6 +25,15 @@ namespace SenacJam.Gameplay.Magnetic
         public event Action<MagneticCargo> CargoAccepted;
         public MagneticColor AcceptedColor => acceptedColor;
         public Transform SnapPoint => snapPoint != null ? snapPoint : transform;
+
+        public string PersistentId
+        {
+            get
+            {
+                SaveableEntity entity = GetComponent<SaveableEntity>();
+                return entity != null ? entity.PersistentId : null;
+            }
+        }
 
         private void Reset()
         {

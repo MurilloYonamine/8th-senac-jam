@@ -18,5 +18,6 @@ namespace SenacJam.Gameplay.CameraSystem
         void UnregisterSubject(CameraSubject subject);
         void SetCombined(bool combined);
         void SetSubject(CameraRobotSlot slot, Transform subject);
+        void RebuildAfterWorldRestore();
     }
 }

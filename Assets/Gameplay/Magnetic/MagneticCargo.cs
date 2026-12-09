@@ -27,6 +27,28 @@ namespace SenacJam.Gameplay.Magnetic
         public Transform PlannedDestination => plannedDestination;
         public event Action<MagneticCargo> Accepted;
 
+        public void RestoreState(Vector3 position, Quaternion rotation, bool accepted, Transform socketPoint = null)
+        {
+            EndMagnetControl();
+            if (accepted)
+            {
+                _body.constraints = RigidbodyConstraints.FreezeAll;
+                _body.position = socketPoint != null ? socketPoint.position : position;
+                _body.rotation = socketPoint != null ? socketPoint.rotation : rotation;
+                IsAccepted = true;
+            }
+            else
+            {
+                _body.constraints = _constraintsBeforeAcceptance;
+                _body.position = position;
+                _body.rotation = rotation;
+                _body.velocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
+                IsAccepted = false;
+            }
+            Physics.SyncTransforms();
+        }
+
         private Rigidbody _body;
         private Vector3 _desiredVelocity;
         private bool _isMagneticallyControlled;

@@ -20,6 +20,7 @@ namespace SenacJam.Gameplay.Robots
 
         public bool IsEscapeWindowOpen => _windowOpen;
         public bool IsComplete => _complete;
+        public event System.Action Victory;
         public float RemainingSeconds => _windowOpen ? Mathf.Max(0f, _deadline - Time.time) : 0f;
 
         private bool _windowOpen;
@@ -71,6 +72,7 @@ namespace SenacJam.Gameplay.Robots
                 if (ServiceLocator.TryGet(out IGameStateService gameStateService))
                     gameStateService.RequestStateChange(GameState.GameOver);
                 onVictory.Invoke();
+                Victory?.Invoke();
             }
         }
 
@@ -87,6 +89,14 @@ namespace SenacJam.Gameplay.Robots
         public void RestartLevel()
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        public void RestoreVictory()
+        {
+            _complete = true;
+            _windowOpen = false;
+            _robotAColliders.Clear();
+            _robotVColliders.Clear();
         }
 
         private void ExpireWindowIfNeeded()

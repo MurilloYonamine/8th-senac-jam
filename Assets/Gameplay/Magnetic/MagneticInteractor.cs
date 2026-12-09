@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.Core.Services.GameState;
 using SenacJam.Core.Services.Pause;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -75,6 +76,13 @@ namespace SenacJam.Gameplay.Magnetic
 
         private void Update()
         {
+            if (ServiceLocator.TryGet(out IGameStateService state) &&
+                state.CurrentState != GameState.Playing)
+            {
+                EndInteraction();
+                return;
+            }
+
             if (_isPaused)
             {
                 magneticVfx?.SetAvailableTarget(null);

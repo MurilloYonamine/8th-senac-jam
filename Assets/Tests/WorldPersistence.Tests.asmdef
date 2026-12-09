@@ -1,0 +1,26 @@
+{
+    "name": "SenacJam.WorldPersistence.Tests",
+    "rootNamespace": "SenacJam.Tests",
+    "references": [
+        "GUID:1cdee3dc8293434488594e69cbb9c767"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "testAssemblies": true,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

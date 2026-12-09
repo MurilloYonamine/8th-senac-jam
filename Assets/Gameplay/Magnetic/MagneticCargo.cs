@@ -78,6 +78,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (IsAccepted)
                 return;
 
+            // TODO PEDRO: Coloca o audio aqui — ferro sendo arrastado, com variações.
             _isMagneticallyControlled = true;
             _desiredVelocity = Vector3.zero;
             _body.WakeUp();
@@ -97,6 +98,7 @@ namespace SenacJam.Gameplay.Magnetic
 
         public void EndMagnetControl()
         {
+            // TODO PEDRO: Coloca o audio aqui — fim do arrasto/soltura magnética.
             _isMagneticallyControlled = false;
             _desiredVelocity = Vector3.zero;
         }
@@ -126,6 +128,7 @@ namespace SenacJam.Gameplay.Magnetic
             _body.position = destination.position;
             _body.rotation = destination.rotation;
             IsAccepted = true;
+            // TODO PEDRO: Coloca o audio aqui — encaixe/sucesso do objeto magnético.
             onAccepted.Invoke();
             Accepted?.Invoke(this);
             return true;

@@ -29,6 +29,7 @@ namespace SenacJam.Gameplay.Robots
             _collected = true;
             if (progress.CollectPart(partId))
             {
+                // TODO PEDRO: Coloca o audio aqui — coleta de peça do robô.
                 gameObject.SetActive(false);
             }
             else

@@ -73,6 +73,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (_activated)
                 return;
 
+            // TODO PEDRO: Coloca o audio aqui — alavanca ativada.
             _activated = true;
             if (_animation != null)
                 StopCoroutine(_animation);

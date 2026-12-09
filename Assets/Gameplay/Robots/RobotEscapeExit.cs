@@ -71,6 +71,7 @@ namespace SenacJam.Gameplay.Robots
                 _windowOpen = false;
                 if (ServiceLocator.TryGet(out IGameStateService gameStateService))
                     gameStateService.RequestStateChange(GameState.GameOver);
+                // TODO PEDRO: Coloca o audio aqui — vitória/conclusão da fuga.
                 onVictory.Invoke();
                 Victory?.Invoke();
             }

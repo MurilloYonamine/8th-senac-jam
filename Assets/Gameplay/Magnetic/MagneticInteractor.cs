@@ -149,6 +149,7 @@ namespace SenacJam.Gameplay.Magnetic
             bool isInstantInteraction = target.IsInstantInteraction;
             if (!isInstantInteraction)
                 _activeTarget = target;
+            // TODO PEDRO: Coloca o audio aqui — feedback magnético A, V ou AV ao iniciar.
             InteractionSucceeded?.Invoke(target);
             if (isInstantInteraction)
                 InteractionEnded?.Invoke(target);
@@ -165,6 +166,7 @@ namespace SenacJam.Gameplay.Magnetic
             ResetLockedBasis();
             if (target != null)
                 target.EndInteraction(this);
+            // TODO PEDRO: Coloca o audio aqui — fim/rejeição do loop magnético.
             InteractionEnded?.Invoke(target);
         }
 

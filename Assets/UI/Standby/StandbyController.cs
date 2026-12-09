@@ -68,6 +68,7 @@ namespace SenacJam.UI.Standby
             _waking = true;
             _pulse?.Kill();
             standbyCanvasGroup.DOFade(0f, 0.2f).SetUpdate(true);
+            // TODO PEDRO: Coloca o audio aqui — despertar robótico após o standby.
             _gameState.RequestStateChange(GameState.WakingUp);
             yield return new WaitForSecondsRealtime(wakeDuration);
             standbyCanvasGroup.alpha = 0f;

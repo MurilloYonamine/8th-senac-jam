@@ -81,13 +81,18 @@ namespace SenacJam.UI.Pause
                 return;
             if (!TryResolvePauseService()) return;
             if (_pauseService.IsPaused) Resume();
-            else _pauseService.Pause();
+            else
+            {
+                // TODO PEDRO: Coloca o audio aqui — jogo pausado, feedback robótico.
+                _pauseService.Pause();
+            }
         }
 
         public void Resume()
         {
             HideScreen();
             if (!TryResolvePauseService() || !_pauseService.IsPaused) return;
+            // TODO PEDRO: Coloca o audio aqui — jogo despausado, feedback robótico.
             animator?.Close(ResumeAfterClose);
             if (animator == null) _pauseService.Resume();
         }

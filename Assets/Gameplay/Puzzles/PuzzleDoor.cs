@@ -119,6 +119,7 @@ namespace SenacJam.Gameplay.Puzzles
             if (_isOpen == open)
                 return;
             _isOpen = open;
+            // TODO PEDRO: Coloca o audio aqui — porta de ferro abrindo/fechando.
             if (animator != null && !string.IsNullOrEmpty(animatorOpenParameter))
                 animator.SetBool(animatorOpenParameter, open);
             if (open) onOpened?.Invoke();

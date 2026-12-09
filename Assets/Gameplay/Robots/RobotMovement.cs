@@ -132,6 +132,7 @@ namespace SenacJam.Gameplay.Robots
                 return;
 
             Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
+            // TODO PEDRO: Coloca o audio aqui — passos A, V e AV, sincronizados com o movimento.
             _body.MovePosition(_body.position + displacement);
         }
 

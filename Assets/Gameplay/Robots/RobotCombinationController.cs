@@ -90,7 +90,10 @@ namespace SenacJam.Gameplay.Robots
             if (shouldSkipUpdate) return;
 
             if (_combine != null && _combine.WasPressedThisFrame())
+            {
+                // TODO PEDRO: Coloca o audio aqui — beep comum do comando de combinação A/V.
                 ToggleCombination();
+            }
 
             if (!_isAnimating && _session.Tick(Time.deltaTime))
                 Separate();
@@ -161,6 +164,8 @@ namespace SenacJam.Gameplay.Robots
             if (completed && _session.BeginCombine())
             {
                 robotV.SetParent(robotA, true);
+                // TODO PEDRO: Coloca o audio aqui — transformação/união do AV e beep de confirmação.
+                // TODO PEDRO: Coloca o audio aqui — tic-tac enquanto o AV permanece combinado.
                 onCombined.Invoke();
                 Combined?.Invoke();
                 AnimationStateChanged?.Invoke(false);
@@ -215,6 +220,7 @@ namespace SenacJam.Gameplay.Robots
             _session.Separate();
             robotV?.SetParent(null, true);
 
+            // TODO PEDRO: Coloca o audio aqui — desmontagem do AV e beep de separação.
             onSeparated.Invoke();
             Separated?.Invoke();
             AnimationStateChanged?.Invoke(false);

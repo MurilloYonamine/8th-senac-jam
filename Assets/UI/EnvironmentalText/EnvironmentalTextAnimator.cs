@@ -32,6 +32,13 @@ namespace SenacJam.UI.EnvironmentalText
             HideImmediate();
         }
 
+        private void OnEnable()
+        {
+            // Garante que o texto não apareça no primeiro frame antes da
+            // OpeningSequenceController ativar a apresentação.
+            HideImmediate();
+        }
+
         private void OnDestroy()
         {
             _transition?.Kill();

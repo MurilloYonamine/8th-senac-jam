@@ -1,10 +1,15 @@
 /*
  * Description: Transporte físico opcional para caixas e peças magnéticas.
  */
+using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace SenacJam.Gameplay.Magnetic
 {
+    [Serializable]
+    public sealed class MagneticCargoAcceptedEvent : UnityEvent { }
+
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody), typeof(MagneticInteractionTarget))]
     public sealed class MagneticCargo : MonoBehaviour
@@ -14,9 +19,13 @@ namespace SenacJam.Gameplay.Magnetic
         [SerializeField] private Transform plannedDestination;
         [SerializeField, Min(0f)] private float destinationTolerance = 0.2f;
 
+        [Header("Feedback")]
+        [SerializeField] private MagneticCargoAcceptedEvent onAccepted = new MagneticCargoAcceptedEvent();
+
         public Rigidbody Body => _body;
         public bool IsAccepted { get; private set; }
         public Transform PlannedDestination => plannedDestination;
+        public event Action<MagneticCargo> Accepted;
 
         private Rigidbody _body;
         private Vector3 _desiredVelocity;
@@ -35,7 +44,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (!_isMagneticallyControlled || IsAccepted || _body.isKinematic)
                 return;
 
-            Vector3 velocityDelta = _desiredVelocity - _body.velocity;
+            Vector3 velocityDelta = _desiredVelocity - _body.linearVelocity;
             Vector3 acceleration = Vector3.ClampMagnitude(
                 velocityDelta / Mathf.Max(Time.fixedDeltaTime, 0.0001f),
                 maxAcceleration);
@@ -88,13 +97,15 @@ namespace SenacJam.Gameplay.Magnetic
                 return false;
 
             EndMagnetControl();
-            _body.velocity = Vector3.zero;
+            _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
             _constraintsBeforeAcceptance = _body.constraints;
             _body.constraints = RigidbodyConstraints.FreezeAll;
             _body.position = destination.position;
             _body.rotation = destination.rotation;
             IsAccepted = true;
+            onAccepted.Invoke();
+            Accepted?.Invoke(this);
             return true;
         }
 

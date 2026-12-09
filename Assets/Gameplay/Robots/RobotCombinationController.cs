@@ -4,9 +4,6 @@
  * Description: Coordena os inputs e a combinação temporária dos robôs A e V.
  */
 using System;
-using SenacJam.Gameplay.Magnetic;
-using SenacJam.Core.Services.ServiceLocator;
-using SenacJam.Gameplay.CameraSystem;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -29,10 +26,12 @@ namespace SenacJam.Gameplay.Robots
 
         public event Action Combined;
         public event Action Separated;
+        public event Action<bool> AnimationStateChanged;
 
         private InputAction _combine;
         private RobotCombinationSession _session;
         private bool _isAnimating;
+        private RobotCombinationEffects _effects;
 
         private void Awake()
         {
@@ -40,6 +39,12 @@ namespace SenacJam.Gameplay.Robots
             ConfigureInputActions();
             if (combinationAnimation == null)
                 combinationAnimation = GetComponent<RobotCombinationAnimation>();
+
+            _effects = GetComponent<RobotCombinationEffects>();
+            if (_effects == null)
+                _effects = gameObject.AddComponent<RobotCombinationEffects>();
+            _effects.Initialize(this, robotA, robotV);
+
             if (combinationAnimation != null)
             {
                 combinationAnimation.CombineFinished += OnCombineAnimationFinished;
@@ -90,6 +95,7 @@ namespace SenacJam.Gameplay.Robots
             inputActions = actions;
             robotA = robotATransform;
             robotV = robotVTransform;
+            _effects?.Initialize(this, robotA, robotV);
             ConfigureInputActions();
 
             if (isActiveAndEnabled)
@@ -115,11 +121,11 @@ namespace SenacJam.Gameplay.Robots
                 return false;
 
             _isAnimating = true;
-            SetCameraZoneEvaluationSuspended(true);
+            AnimationStateChanged?.Invoke(true);
             if (!combinationAnimation.PlayCombine(robotA, robotV))
             {
                 _isAnimating = false;
-                SetCameraZoneEvaluationSuspended(false);
+                AnimationStateChanged?.Invoke(false);
                 return false;
             }
 
@@ -135,15 +141,13 @@ namespace SenacJam.Gameplay.Robots
             if (completed && _session.BeginCombine())
             {
                 robotV.SetParent(robotA, true);
-                SetMagneticCombinedMode(true);
-                SetCameraCombined(true);
-                SetCameraZoneEvaluationSuspended(false);
                 onCombined.Invoke();
                 Combined?.Invoke();
+                AnimationStateChanged?.Invoke(false);
                 return;
             }
 
-            SetCameraZoneEvaluationSuspended(false);
+            AnimationStateChanged?.Invoke(false);
         }
 
         private void OnSeparationAnimationFinished(bool completed)
@@ -167,12 +171,11 @@ namespace SenacJam.Gameplay.Robots
             }
 
             _isAnimating = true;
-            SetCameraZoneEvaluationSuspended(true);
+            AnimationStateChanged?.Invoke(true);
             if (!combinationAnimation.PlaySeparation())
             {
                 _isAnimating = false;
-                SetCameraZoneEvaluationSuspended(false);
-                CompleteSeparation();
+                AnimationStateChanged?.Invoke(false);
             }
         }
 
@@ -191,12 +194,10 @@ namespace SenacJam.Gameplay.Robots
             _isAnimating = false;
             _session.Separate();
             robotV?.SetParent(null, true);
-            SetMagneticCombinedMode(false);
-            SetCameraCombined(false);
-            SetCameraZoneEvaluationSuspended(false);
 
             onSeparated.Invoke();
             Separated?.Invoke();
+            AnimationStateChanged?.Invoke(false);
         }
 
         private void ConfigureInputActions()
@@ -210,25 +211,5 @@ namespace SenacJam.Gameplay.Robots
             _combine = inputActions.FindActionMap("Player", true).FindAction("Combine", true);
         }
 
-        private static void SetCameraCombined(bool combined)
-        {
-            if (ServiceLocator.TryGet(out ICameraService cameraService))
-                cameraService.SetCombined(combined);
-        }
-
-        private static void SetCameraZoneEvaluationSuspended(bool suspended)
-        {
-            if (ServiceLocator.TryGet(out ICameraService cameraService))
-                cameraService.SetZoneEvaluationSuspended(suspended);
-        }
-
-        private void SetMagneticCombinedMode(bool combined)
-        {
-            if (robotA != null && robotA.TryGetComponent(out MagneticInteractor interactorA))
-                interactorA.SetCombinedMode(combined);
-
-            if (robotV != null && robotV.TryGetComponent(out MagneticInteractor interactorV))
-                interactorV.SetCombinedMode(combined);
-        }
     }
 }

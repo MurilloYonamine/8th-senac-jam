@@ -24,6 +24,7 @@ namespace SenacJam.Core.Bootstrap
         private PauseService _pauseService;
         private bool _initialized;
         private bool _startupComplete;
+        private bool _startupRoutineStarted;
         private bool _shuttingDown;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -98,8 +99,19 @@ namespace SenacJam.Core.Bootstrap
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (_startupComplete || !_initialized) return;
+            BeginGameplayStartup();
+        }
 
+        private void Start()
+        {
+            BeginGameplayStartup();
+        }
+
+        private void BeginGameplayStartup()
+        {
+            if (_startupComplete || !_initialized || _startupRoutineStarted) return;
+
+            _startupRoutineStarted = true;
             StartCoroutine(EnterGameplayAfterSceneStart());
         }
 

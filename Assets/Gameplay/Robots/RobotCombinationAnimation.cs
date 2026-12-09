@@ -39,12 +39,15 @@ namespace SenacJam.Gameplay.Robots
         private Transform _upperVisual;
         private Transform _originalVParent;
         private Vector3 _separationOffset;
+        private const int SeparationSearchRings = 4;
+        private const float SeparationContactTolerance = 0.02f;
         private Vector3 _initialRobotAPosition;
         private Vector3 _initialRobotVPosition;
         private Vector3 _initialUpperPosition;
         private Vector3 _targetPosition;
         private Vector3 _visualInitialScale;
         private Quaternion _visualInitialRotation;
+        private Collider[] _upperCollidersForSeparation;
         private Collider[] _upperColliders;
         private bool[] _colliderEnabledStates;
         private Rigidbody _lowerBody;
@@ -111,7 +114,8 @@ namespace SenacJam.Gameplay.Robots
             _initialRobotVPosition = _robotV.position;
             _originalVParent = _robotV.parent;
             _initialUpperPosition = _upperRobot.position;
-            _targetPosition = _lowerRobot.TransformPoint(_separationOffset);
+            _upperCollidersForSeparation = _upperRobot.GetComponentsInChildren<Collider>();
+            _targetPosition = FindSeparationPosition(_lowerRobot.TransformPoint(_separationOffset));
 
             BeginAnimation(AnimationKind.Separate);
             if (_robotV.parent != null)
@@ -119,6 +123,106 @@ namespace SenacJam.Gameplay.Robots
 
             Physics.SyncTransforms();
             return true;
+        }
+
+        private Vector3 FindSeparationPosition(Vector3 preferredPosition)
+        {
+            Physics.SyncTransforms();
+            if (IsSeparationPositionClear(preferredPosition))
+                return preferredPosition;
+
+            Bounds bounds = GetBounds(_upperRobot);
+            float step = Mathf.Max(bounds.extents.x, bounds.extents.z) * 2f;
+            step = Mathf.Max(step, 0.25f);
+
+            for (int ring = 1; ring <= SeparationSearchRings; ring++)
+            {
+                float radius = step * ring;
+                for (int direction = 0; direction < 8; direction++)
+                {
+                    float angle = direction * (Mathf.PI / 4f);
+                    Vector3 candidate = preferredPosition + new Vector3(
+                        Mathf.Cos(angle) * radius,
+                        0f,
+                        Mathf.Sin(angle) * radius);
+                    if (IsSeparationPositionClear(candidate))
+                        return candidate;
+                }
+            }
+
+            // Keep the robot at its known occupied position rather than moving it into a wall.
+            return _upperRobot.position;
+        }
+
+        private bool IsSeparationPositionClear(Vector3 candidatePosition)
+        {
+            Vector3 offset = candidatePosition - _upperRobot.position;
+            for (int i = 0; i < _upperCollidersForSeparation.Length; i++)
+            {
+                Collider ownCollider = _upperCollidersForSeparation[i];
+                if (ownCollider == null || !ownCollider.enabled || ownCollider.isTrigger)
+                    continue;
+
+                Bounds bounds = ownCollider.bounds;
+                Vector3 halfExtents = Vector3.Max(
+                    bounds.extents - Vector3.one * SeparationContactTolerance,
+                    Vector3.one * 0.001f);
+                Collider[] overlaps = Physics.OverlapBox(
+                    bounds.center + offset,
+                    halfExtents,
+                    Quaternion.identity,
+                    Physics.AllLayers,
+                    QueryTriggerInteraction.Ignore);
+
+                for (int overlapIndex = 0; overlapIndex < overlaps.Length; overlapIndex++)
+                {
+                    Collider overlap = overlaps[overlapIndex];
+                    if (IsRobotCollider(overlap))
+                        continue;
+
+                    bool penetrates = Physics.ComputePenetration(
+                        ownCollider,
+                        ownCollider.transform.position + offset,
+                        ownCollider.transform.rotation,
+                        overlap,
+                        overlap.transform.position,
+                        overlap.transform.rotation,
+                        out _,
+                        out float penetrationDepth);
+                    if (!penetrates)
+                    {
+                        if (!SupportsPenetrationTest(ownCollider) && !SupportsPenetrationTest(overlap))
+                            return false;
+                        continue;
+                    }
+
+                    if (penetrationDepth > SeparationContactTolerance)
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool IsRobotCollider(Collider collider)
+        {
+            Transform colliderTransform = collider.transform;
+            return IsPartOfRobot(colliderTransform, _robotA)
+                || IsPartOfRobot(colliderTransform, _robotV);
+        }
+
+        private static bool IsPartOfRobot(Transform candidate, Transform robot)
+        {
+            return robot != null
+                && (candidate == robot || candidate.IsChildOf(robot));
+        }
+
+        private static bool SupportsPenetrationTest(Collider collider)
+        {
+            return collider is BoxCollider
+                || collider is SphereCollider
+                || collider is CapsuleCollider
+                || (collider is MeshCollider meshCollider && meshCollider.convex);
         }
 
         public void Cancel()

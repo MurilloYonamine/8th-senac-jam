@@ -7,12 +7,13 @@ using System;
 using System.Collections.Generic;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.Core.Services.Pause;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace SenacJam.Gameplay.Magnetic
 {
-    public sealed class MagneticInteractor : MonoBehaviour
+    public sealed class MagneticInteractor : MonoBehaviour, IPausable
     {
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private CameraRobotSlot robotSlot;
@@ -43,6 +44,7 @@ namespace SenacJam.Gameplay.Magnetic
         private bool _hasLockedBasis;
         private bool _isCombined;
         private bool _reportedMissingInputActions;
+        private bool _isPaused;
 
         private void Awake()
         {
@@ -52,16 +54,23 @@ namespace SenacJam.Gameplay.Magnetic
         private void OnEnable()
         {
             _interactionAction?.Enable();
+            if (ServiceLocator.TryGet(out IPauseService pauseService))
+                pauseService.Register(this);
         }
 
         private void OnDisable()
         {
             _interactionAction?.Disable();
             EndInteraction();
+            if (ServiceLocator.TryGet(out IPauseService pauseService))
+                pauseService.Unregister(this);
         }
 
         private void Update()
         {
+            if (_isPaused)
+                return;
+
             if (_activeTarget != null)
             {
                 if (Vector3.Distance(GetInteractionOrigin(), _activeTarget.transform.position) > maxControlDistance)
@@ -82,6 +91,18 @@ namespace SenacJam.Gameplay.Magnetic
 
             if (_interactionAction != null && _interactionAction.WasPressedThisFrame())
                 TryInteract();
+        }
+
+        public void OnPause()
+        {
+            _isPaused = true;
+            if (_activeTarget != null)
+                _activeTarget.Move(Vector3.zero, Time.deltaTime);
+        }
+
+        public void OnResume()
+        {
+            _isPaused = false;
         }
 
         public void SetCombinedMode(bool combined)
@@ -191,6 +212,7 @@ namespace SenacJam.Gameplay.Magnetic
             Vector2 inputDirection = new Vector2(input.x, input.y + input.z);
             if (inputDirection.sqrMagnitude <= Mathf.Epsilon)
             {
+                _activeTarget.Move(Vector3.zero, Time.deltaTime);
                 ResetLockedBasis();
                 return;
             }
@@ -203,14 +225,17 @@ namespace SenacJam.Gameplay.Magnetic
 
                 if (_cameraService == null ||
                     !_cameraService.TryGetMovementBasis(robotSlot, out _lockedForward, out _lockedRight))
+                {
+                    _activeTarget.Move(Vector3.zero, Time.deltaTime);
                     return;
+                }
 
                 _hasLockedBasis = true;
             }
 
             Vector3 movement = _lockedRight * inputDirection.x + _lockedForward * inputDirection.y;
             Vector3 clampedMovement = Vector3.ClampMagnitude(movement, 1f);
-            _activeTarget.transform.position += clampedMovement * objectControlSpeed * Time.deltaTime;
+            _activeTarget.Move(clampedMovement * objectControlSpeed * Time.deltaTime, Time.deltaTime);
         }
 
         private void ResetLockedBasis()

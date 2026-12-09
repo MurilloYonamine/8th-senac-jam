@@ -16,6 +16,8 @@ namespace SenacJam.UI.EnvironmentalText
         [SerializeField] private EnvironmentalTextStyle style;
         [SerializeField] private string commandText;
         [TextArea(1, 3)] [SerializeField] private string instructionText;
+        [SerializeField] private bool useColorOverride;
+        [SerializeField] private Color tutorialColor = new Color(0.75f, 0.85f, 1f, 1f);
         [SerializeField] private Color fallbackColor = new Color(0.75f, 0.85f, 1f, 1f);
 
         public EnvironmentalTextAnimator Animator { get; private set; }
@@ -46,7 +48,9 @@ namespace SenacJam.UI.EnvironmentalText
                 if (texts.Length > 1) instruction ??= texts[1];
             }
 
-            Color color = style != null ? style.Color : fallbackColor;
+            Color color = useColorOverride
+                ? tutorialColor
+                : style != null ? style.Color : fallbackColor;
             if (command != null)
             {
                 command.text = commandText;

@@ -74,6 +74,7 @@ namespace SenacJam.Core.Services.Save
             data.permanentlyOpenedDoorIds ??= new System.Collections.Generic.List<string>();
             data.magneticCargo ??= new System.Collections.Generic.List<CargoSaveState>();
             data.pressedPressureButtonIds ??= new System.Collections.Generic.List<string>();
+            data.openingSequence ??= new OpeningSequenceSaveState();
             if (!IsValidRobot(data.robotA) || !IsValidRobot(data.robotV))
             {
                 error = "Posição de robô inválida.";

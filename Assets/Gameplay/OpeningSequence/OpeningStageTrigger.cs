@@ -18,8 +18,10 @@ namespace SenacJam.Gameplay.OpeningSequence
         [SerializeField] private OpeningRegionRequirement requirement =
             OpeningRegionRequirement.AnyRobot;
 
-        private readonly HashSet<RobotMovement> _robots = new HashSet<RobotMovement>();
+        private readonly Dictionary<RobotMovement, HashSet<Collider>> _robotColliders =
+            new Dictionary<RobotMovement, HashSet<Collider>>();
         private Collider _collider;
+        private bool _wasSatisfied;
 
         public string RegionId => regionId;
         public OpeningRegionRequirement Requirement => requirement;
@@ -35,7 +37,7 @@ namespace SenacJam.Gameplay.OpeningSequence
         {
             RobotMovement robot = other.GetComponentInParent<RobotMovement>();
             if (robot != null)
-                _robots.Add(robot);
+                AddCollider(robot, other);
             Evaluate();
         }
 
@@ -43,30 +45,43 @@ namespace SenacJam.Gameplay.OpeningSequence
         {
             RobotMovement robot = other.GetComponentInParent<RobotMovement>();
             if (robot != null)
-                _robots.Add(robot);
+                AddCollider(robot, other);
             Evaluate();
         }
 
         private void OnTriggerExit(Collider other)
         {
             RobotMovement robot = other.GetComponentInParent<RobotMovement>();
-            if (robot != null)
-                _robots.Remove(robot);
+            if (robot != null && _robotColliders.TryGetValue(robot, out HashSet<Collider> colliders))
+            {
+                colliders.Remove(other);
+                if (colliders.Count == 0)
+                    _robotColliders.Remove(robot);
+            }
+            Evaluate();
         }
 
         private void Evaluate()
         {
-            if (controller == null || !IsSatisfied())
+            bool satisfied = IsSatisfied();
+            if (controller == null || !satisfied)
+            {
+                _wasSatisfied = false;
                 return;
+            }
 
-            controller.NotifyRegionEntered(regionId, requirement);
+            if (!_wasSatisfied)
+            {
+                _wasSatisfied = true;
+                controller.NotifyRegionEntered(regionId, requirement);
+            }
         }
 
         private bool IsSatisfied()
         {
             bool hasA = false;
             bool hasV = false;
-            foreach (RobotMovement robot in _robots)
+            foreach (RobotMovement robot in _robotColliders.Keys)
             {
                 if (robot == null) continue;
                 if (robot.Slot == CameraRobotSlot.A) hasA = true;
@@ -82,10 +97,26 @@ namespace SenacJam.Gameplay.OpeningSequence
                 case OpeningRegionRequirement.BothRobots:
                     return hasA && hasV;
                 case OpeningRegionRequirement.CombinedAV:
-                    return controller.IsCombined;
+                    return controller.IsCombined && hasA && hasV;
                 default:
                     return hasA || hasV;
             }
+        }
+
+        private void AddCollider(RobotMovement robot, Collider collider)
+        {
+            if (!_robotColliders.TryGetValue(robot, out HashSet<Collider> colliders))
+            {
+                colliders = new HashSet<Collider>();
+                _robotColliders.Add(robot, colliders);
+            }
+            colliders.Add(collider);
+        }
+
+        private void OnDisable()
+        {
+            _robotColliders.Clear();
+            _wasSatisfied = false;
         }
 
         private void OnDrawGizmosSelected()

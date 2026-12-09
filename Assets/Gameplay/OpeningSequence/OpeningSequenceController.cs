@@ -36,23 +36,30 @@ namespace SenacJam.Gameplay.OpeningSequence
         private PressureButton[] _pressureButtons = Array.Empty<PressureButton>();
         private PuzzleDoor[] _doors = Array.Empty<PuzzleDoor>();
         private MagneticInteractor[] _interactors = Array.Empty<MagneticInteractor>();
-        private OpeningStagePresentation _activePresentation;
         private float _distanceA;
         private float _distanceV;
-        private float _stageStartedAt;
+        private float _stagePresentationElapsed;
         private int _currentStageIndex;
         private bool _started;
         private bool _isCompleted;
-        private bool _restored;
 
         public bool IsCompleted => _isCompleted;
         public bool IsCombined => _combination != null && _combination.IsCombined;
         public int CurrentStageIndex => _currentStageIndex;
+        public bool IsProgressValid(OpeningSequenceSaveState state) =>
+            state != null && definition != null &&
+            (string.IsNullOrWhiteSpace(state.sequenceId)
+                ? state.currentStageIndex == 0 &&
+                  (state.completedStageIds == null || state.completedStageIds.Count == 0) &&
+                  !state.isCompleted
+                : string.Equals(state.sequenceId, definition.SequenceId,
+                    StringComparison.Ordinal) && IsValidProgress(state));
 
         private void Awake()
         {
             presentations = presentations ?? Array.Empty<OpeningStagePresentation>();
             _eventBus = ServiceLocator.TryGet(out IEventBus eventBus) ? eventBus : null;
+            _gameState = ServiceLocator.TryGet(out IGameStateService gameState) ? gameState : null;
             _saveService = ServiceLocator.TryGet(out ISaveService saveService) ? saveService : null;
             if (_eventBus != null)
                 _eventBus.Subscribe<GameStateChangedEvent>(OnGameStateChanged);
@@ -67,8 +74,10 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         private void Update()
         {
-            if (!_started || _isCompleted || _activePresentation == null)
+            if (!_started || _isCompleted || !IsPlaying())
                 return;
+
+            _stagePresentationElapsed += Time.unscaledDeltaTime;
 
             OpeningStage stage = CurrentStage;
             if (stage == null)
@@ -87,11 +96,6 @@ namespace SenacJam.Gameplay.OpeningSequence
         public void Begin()
         {
             if (_started || _isCompleted || definition == null)
-                return;
-
-            if (!_restored)
-                _restored = true;
-            if (_isCompleted)
                 return;
 
             ResolveGameplay();
@@ -115,22 +119,45 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         public void RestoreProgress(OpeningSequenceSaveState state)
         {
-            if (_restored || state == null || definition == null ||
-                !string.Equals(state.sequenceId, definition.SequenceId, StringComparison.Ordinal))
+            if (state == null || definition == null)
             {
-                _restored = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(state.sequenceId))
+            {
+                _completedStageIds.Clear();
+                _currentStageIndex = 0;
+                _isCompleted = false;
+                _distanceA = 0f;
+                _distanceV = 0f;
+                _satisfiedConditions.Clear();
+                RefreshAfterRestore();
+                return;
+            }
+
+            if (!string.Equals(state.sequenceId, definition.SequenceId,
+                StringComparison.Ordinal))
+                return;
+
+            if (!IsValidProgress(state))
+            {
+                Debug.LogError("[OpeningSequence] Progresso restaurado inválido; mantendo o estado atual.", this);
                 return;
             }
 
             _completedStageIds.Clear();
-            for (int i = 0; i < state.completedStageIds.Count; i++)
+            for (int i = 0; state.completedStageIds != null &&
+                i < state.completedStageIds.Count; i++)
                 if (!string.IsNullOrWhiteSpace(state.completedStageIds[i]))
                     _completedStageIds.Add(state.completedStageIds[i]);
 
-            _currentStageIndex = Mathf.Clamp(
-                state.currentStageIndex, 0, definition.Stages.Count);
+            _currentStageIndex = state.currentStageIndex;
             _isCompleted = state.isCompleted;
-            _restored = true;
+            _distanceA = 0f;
+            _distanceV = 0f;
+            _satisfiedConditions.Clear();
+            RefreshAfterRestore();
         }
 
         public void NotifyRegionEntered(string regionId, OpeningRegionRequirement requirement)
@@ -148,12 +175,10 @@ namespace SenacJam.Gameplay.OpeningSequence
             if (change.NewState == GameState.Playing)
             {
                 Begin();
-                _activePresentation?.SetPaused(false);
+                SetPresentationsPaused(false);
             }
-            else if (change.NewState == GameState.Paused)
-            {
-                _activePresentation?.SetPaused(true);
-            }
+            else
+                SetPresentationsPaused(true);
         }
 
         private void ResolveGameplay()
@@ -292,20 +317,22 @@ namespace SenacJam.Gameplay.OpeningSequence
                 return;
             }
 
-            _stageStartedAt = Time.unscaledTime;
-            _activePresentation?.Hide();
-            _activePresentation = FindPresentation(CurrentStage.Id);
-            _activePresentation?.Show(CurrentStage);
+            _stagePresentationElapsed = 0f;
+            HidePresentations();
+            OpeningStagePresentation[] stagePresentations = FindPresentations(CurrentStage.Id);
+            for (int i = 0; i < stagePresentations.Length; i++)
+                stagePresentations[i]?.Show(CurrentStage);
             TryCompleteCurrent(CurrentStage);
         }
 
         private void TryCompleteCurrent(OpeningStage stage)
         {
-            if (!_started || stage == null || !IsConditionSatisfied(stage.Condition))
+            if (!_started || !IsPlaying() || stage == null ||
+                !IsConditionSatisfied(stage.Condition))
                 return;
 
             if (stage.WaitForMinimumPresentation &&
-                Time.unscaledTime - _stageStartedAt < stage.MinimumPresentationTime)
+                _stagePresentationElapsed < stage.MinimumPresentationTime)
                 return;
 
             CompleteCurrentStage(stage);
@@ -340,7 +367,7 @@ namespace SenacJam.Gameplay.OpeningSequence
 
             if (logProgress)
                 Debug.Log($"[OpeningSequence] Etapa concluída: {stage.Id}", this);
-            _activePresentation?.Hide();
+            HidePresentations();
             _currentStageIndex++;
             if (_currentStageIndex >= definition.Stages.Count)
             {
@@ -355,7 +382,7 @@ namespace SenacJam.Gameplay.OpeningSequence
         private void CompleteSequence()
         {
             _isCompleted = true;
-            _activePresentation?.Hide();
+            HidePresentations();
             _saveService?.RequestSave("opening-completed");
         }
 
@@ -365,12 +392,67 @@ namespace SenacJam.Gameplay.OpeningSequence
                 ? definition.Stages[_currentStageIndex]
                 : null;
 
-        private OpeningStagePresentation FindPresentation(string stageId)
+        private OpeningStagePresentation[] FindPresentations(string stageId)
         {
+            var matches = new List<OpeningStagePresentation>();
             for (int i = 0; i < presentations.Length; i++)
                 if (presentations[i] != null && presentations[i].StageId == stageId)
-                    return presentations[i];
-            return null;
+                    matches.Add(presentations[i]);
+            return matches.ToArray();
+        }
+
+        private bool IsPlaying() =>
+            _gameState == null || _gameState.CurrentState == GameState.Playing;
+
+        private void SetPresentationsPaused(bool paused)
+        {
+            for (int i = 0; i < presentations.Length; i++)
+                presentations[i]?.SetPaused(paused);
+        }
+
+        private void HidePresentations()
+        {
+            for (int i = 0; i < presentations.Length; i++)
+                presentations[i]?.Hide();
+        }
+
+        private void RefreshAfterRestore()
+        {
+            if (!_started || _isCompleted)
+                return;
+            ActivateCurrentStage();
+        }
+
+        private bool IsValidProgress(OpeningSequenceSaveState state)
+        {
+            if (state.currentStageIndex < 0 ||
+                state.currentStageIndex > definition.Stages.Count)
+                return false;
+
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < definition.Stages.Count; i++)
+            {
+                string id = definition.Stages[i]?.Id;
+                if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
+                    return false;
+            }
+
+            var completed = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; state.completedStageIds != null &&
+                i < state.completedStageIds.Count; i++)
+            {
+                string id = state.completedStageIds[i];
+                if (string.IsNullOrWhiteSpace(id) || !ids.Contains(id) || !completed.Add(id))
+                    return false;
+            }
+
+            int expectedCompleted = Mathf.Min(state.currentStageIndex, definition.Stages.Count);
+            if (completed.Count != expectedCompleted)
+                return false;
+            for (int i = 0; i < expectedCompleted; i++)
+                if (!completed.Contains(definition.Stages[i].Id))
+                    return false;
+            return !state.isCompleted || state.currentStageIndex == definition.Stages.Count;
         }
 
         private static string ConditionKey(

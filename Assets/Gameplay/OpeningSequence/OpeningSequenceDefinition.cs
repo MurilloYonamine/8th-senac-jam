@@ -20,12 +20,24 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         private void OnValidate()
         {
+            if (string.IsNullOrWhiteSpace(sequenceId))
+                Debug.LogError("Opening sequence ID ausente.", this);
+
             var ids = new HashSet<string>();
             for (int i = 0; i < stages.Count; i++)
             {
                 OpeningStage stage = stages[i];
-                if (stage == null || string.IsNullOrWhiteSpace(stage.Id))
+                if (stage == null)
+                {
+                    Debug.LogError($"Etapa de abertura ausente no índice {i}.", this);
                     continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(stage.Id))
+                {
+                    Debug.LogError($"ID ausente na etapa de abertura {i}.", this);
+                    continue;
+                }
 
                 if (!ids.Add(stage.Id))
                     Debug.LogError($"Opening stage ID duplicado: {stage.Id}", this);

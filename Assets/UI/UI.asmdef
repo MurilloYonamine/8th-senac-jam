@@ -1,0 +1,19 @@
+{
+    "name": "SenacJam.UI",
+    "rootNamespace": "SenacJam.UI",
+    "references": [
+        "GUID:1cdee3dc8293434488594e69cbb9c767",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "GUID:5d6c9375640a5d346b980ba1f36a9766"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

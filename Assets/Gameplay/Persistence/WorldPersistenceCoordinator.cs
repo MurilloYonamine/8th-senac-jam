@@ -290,6 +290,10 @@ namespace SenacJam.Gameplay.Persistence
                 !IsValidTransform(data.robotV.position, data.robotV.rotation))
                 return false;
 
+            if (_openingSequence != null &&
+                !_openingSequence.IsProgressValid(data.openingSequence))
+                return false;
+
             var partIds = new System.Collections.Generic.HashSet<string>(
                 StringComparer.Ordinal);
             foreach (RobotPartCollectible part in _parts)

@@ -15,10 +15,10 @@ MonoBehaviour:
   sequenceId: opening-sequence-v1
   stages:
   - id: presentation
-    internalName: Apresentação
-    tutorialText:
+    internalName: "Apresenta\xE7\xE3o"
+    tutorialText: "APRESENTA\xC7\xC3O"
     tutorialCommand:
-    creditRole: UMA PRODUÇÃO
+    creditRole: "UMA PRODU\xC7\xC3O"
     creditName: 8TH SENAC JAM
     condition:
       type: 0
@@ -27,55 +27,120 @@ MonoBehaviour:
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
-  - id: movement
-    internalName: Movimentação
-    tutorialText: MOVER A / MOVER V
-    tutorialCommand: WASD / SETAS
-    creditRole: PROGRAMAÇÃO
-    creditName: NOME DO INTEGRANTE
+  - id: move-a
+    internalName: "Movimenta\xE7\xE3o de A"
+    tutorialText: MOVER A
+    tutorialCommand: '[L]'
+    creditRole: "PROGRAMA\xC7\xC3O"
+    creditName: MURILLO GOMES YONAMINE
     condition:
-      type: 4
+      type: 2
       targetId:
       regionRequirement: 0
-      requiredDistance: 2
+      requiredDistance: 1.25
     minimumPresentationTime: 3
-    waitForMinimumPresentation: 0
-  - id: magnetism
-    internalName: Magnetismo
-    tutorialText: APROXIME-SE DE UM OBJETO MAGNÉTICO
-    tutorialCommand: Q / LT
-    creditRole: FUNÇÃO DO INTEGRANTE
-    creditName: NOME DO INTEGRANTE
+    waitForMinimumPresentation: 1
+  - id: move-v
+    internalName: "Movimenta\xE7\xE3o de V"
+    tutorialText: MOVER V
+    tutorialCommand: '[R]'
+    creditRole: "FUN\xC7\xC3O V"
+    creditName: INTEGRANTE V
+    condition:
+      type: 3
+      targetId:
+      regionRequirement: 0
+      requiredDistance: 1.25
+    minimumPresentationTime: 3
+    waitForMinimumPresentation: 1
+  - id: magnetic-a
+    internalName: Magnetismo de A
+    tutorialText: MAGNETISMO DE A
+    tutorialCommand: '[LT]'
+    creditRole: "FUN\xC7\xC3O A"
+    creditName: INTEGRANTE A
     condition:
       type: 5
       targetId:
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
-    waitForMinimumPresentation: 0
-  - id: combination
-    internalName: Combinação AV
-    tutorialText: APROXIME OS ROBÔS PARA COMBINÁ-LOS
-    tutorialCommand: F / BOTÃO SOUTH
-    creditRole: FUNÇÃO DO INTEGRANTE
-    creditName: NOME DO INTEGRANTE
+    waitForMinimumPresentation: 1
+  - id: magnetic-v
+    internalName: Magnetismo de V
+    tutorialText: MAGNETISMO DE V
+    tutorialCommand: '[RT]'
+    creditRole: "FUN\xC7\xC3O V"
+    creditName: INTEGRANTE V
+    condition:
+      type: 6
+      targetId:
+      regionRequirement: 0
+      requiredDistance: 0
+    minimumPresentationTime: 3
+    waitForMinimumPresentation: 1
+  - id: lever
+    internalName: Alavancas
+    tutorialText: ALAVANCAS ABREM PORTAS PERMANENTEMENTE
+    tutorialCommand:
+    creditRole: "FUN\xC7\xC3O PUZZLE"
+    creditName: INTEGRANTE PUZZLE
+    condition:
+      type: 8
+      targetId:
+      regionRequirement: 0
+      requiredDistance: 0
+    minimumPresentationTime: 3
+    waitForMinimumPresentation: 1
+  - id: pressure-button
+    internalName: "Bot\xF5es de press\xE3o"
+    tutorialText: "UTILIZE PESO PARA ATIVAR OS BOT\xD5ES"
+    tutorialCommand:
+    creditRole:
+    creditName:
+    condition:
+      type: 9
+      targetId:
+      regionRequirement: 0
+      requiredDistance: 0
+    minimumPresentationTime: 3
+    waitForMinimumPresentation: 1
+  - id: combine-av
+    internalName: "Combina\xE7\xE3o AV"
+    tutorialText: "APROXIME OS ROB\xD4S PARA COMBIN\xC1-LOS"
+    tutorialCommand: '[F]'
+    creditRole: "FUN\xC7\xC3O AV"
+    creditName: INTEGRANTE AV
     condition:
       type: 11
       targetId:
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
-    waitForMinimumPresentation: 0
-  - id: title
-    internalName: Título
-    tutorialText:
-    tutorialCommand:
+    waitForMinimumPresentation: 1
+  - id: magnetic-av
+    internalName: Magnetismo AV
+    tutorialText: AV INTERAGE COM OBJETOS ROXOS
+    tutorialCommand: '[LT + RT]'
     creditRole:
-    creditName: TÍTULO DO JOGO
+    creditName:
     condition:
-      type: 1
-      targetId: opening-title
+      type: 7
+      targetId:
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
+  - id: title
+    internalName: "T\xEDtulo"
+    tutorialText:
+    tutorialCommand:
+    creditRole: APRESENTA
+    creditName: "T\xCDTULO DO JOGO"
+    condition:
+      type: 1
+      targetId: opening-title
+      regionRequirement: 3
+      requiredDistance: 0
+    minimumPresentationTime: 3
+    waitForMinimumPresentation: 0

@@ -3,6 +3,8 @@
  * Data: 09/12/2026
  * Descrição: Anima textos ambientais sem alterar materiais compartilhados.
  */
+using System;
+using System.Collections.Generic;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -13,6 +15,8 @@ namespace SenacJam.UI.EnvironmentalText
     {
         [SerializeField, Min(0f)] private float duration = 0.9f;
         [SerializeField, Min(0f)] private float verticalOffset = 0.08f;
+        [SerializeField] private TMP_Text[] animatedTexts = Array.Empty<TMP_Text>();
+        [SerializeField] private Transform decorativeLine;
 
         private TMP_Text[] _texts;
         private Transform _line;
@@ -115,13 +119,32 @@ namespace SenacJam.UI.EnvironmentalText
         private void Cache()
         {
             if (_texts != null) return;
-            _texts = GetComponentsInChildren<TMP_Text>(true);
+            if (animatedTexts == null || animatedTexts.Length == 0)
+            {
+                Transform lineTransform = decorativeLine != null
+                    ? decorativeLine
+                    : transform.Find("DecorativeLine") ?? transform.Find("Line");
+                List<TMP_Text> discovered = new List<TMP_Text>();
+                TMP_Text[] children = GetComponentsInChildren<TMP_Text>(true);
+                for (int i = 0; i < children.Length; i++)
+                    if (children[i] != null &&
+                        (lineTransform == null ||
+                         !children[i].transform.IsChildOf(lineTransform)))
+                        discovered.Add(children[i]);
+                _texts = discovered.ToArray();
+            }
+            else
+            {
+                _texts = animatedTexts;
+            }
             _shownPositions = new Vector3[_texts.Length];
             for (int i = 0; i < _texts.Length; i++)
                 if (_texts[i] != null)
                     _shownPositions[i] = _texts[i].transform.localPosition;
-            Transform line = transform.Find("DecorativeLine");
-            _line = line != null ? line : transform.Find("Line");
+            Transform line = decorativeLine != null
+                ? decorativeLine
+                : transform.Find("DecorativeLine") ?? transform.Find("Line");
+            _line = line;
             _lineScale = _line != null ? _line.localScale : Vector3.one;
         }
     }

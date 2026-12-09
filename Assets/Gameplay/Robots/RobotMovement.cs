@@ -3,6 +3,7 @@
  * Date: 08/12/2026
  * Description: Aplica movimento relativo à câmera com bloqueio direcional temporário.
  */
+using System;
 using SenacJam.Core.Services.ServiceLocator;
 using SenacJam.Core.Services.GameState;
 using SenacJam.Gameplay.CameraSystem;
@@ -39,6 +40,7 @@ namespace SenacJam.Gameplay.Robots
 
         public CameraRobotSlot Slot => slot;
         public Rigidbody Body => _body;
+        public event Action<float> MovementApplied;
 
         private void Awake()
         {
@@ -134,6 +136,7 @@ namespace SenacJam.Gameplay.Robots
             Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
             // TODO PEDRO: Coloca o audio aqui — passos A, V e AV, sincronizados com o movimento.
             _body.MovePosition(_body.position + displacement);
+            MovementApplied?.Invoke(displacement.magnitude);
         }
 
         private void RefreshParentMovement()

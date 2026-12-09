@@ -68,19 +68,30 @@ namespace SenacJam.Gameplay.Magnetic
 
         private void Awake()
         {
-            _source = source != null ? source : transform;
+            if (interactor == null)
+                interactor = GetComponentInParent<MagneticInteractor>();
+
+            _source = source != null ? source : interactor != null ? interactor.transform : transform;
             _propertyBlock = new MaterialPropertyBlock();
             _magneticColor = MagneticColor.None;
             CreateVisualObjects();
 
             if (interactor != null)
+            {
                 interactor.InteractionSucceeded += OnInteractionSucceeded;
+                interactor.InteractionEnded += OnInteractionEnded;
+            }
+            else
+                Debug.LogError("MagneticVFX requires a MagneticInteractor on this object or a parent.", this);
         }
 
         private void OnDestroy()
         {
             if (interactor != null)
+            {
                 interactor.InteractionSucceeded -= OnInteractionSucceeded;
+                interactor.InteractionEnded -= OnInteractionEnded;
+            }
 
             if (_ownsRuntimeMaterial && _runtimeMaterial != null)
                 Destroy(_runtimeMaterial);
@@ -166,6 +177,12 @@ namespace SenacJam.Gameplay.Magnetic
         private void OnInteractionSucceeded(MagneticInteractionTarget target)
         {
             Begin(_source, target.transform, target.RequiredColor);
+        }
+
+        private void OnInteractionEnded(MagneticInteractionTarget target)
+        {
+            if (target != null && _target == target.transform)
+                Cancel();
         }
 
         private void UpdateAvailability()

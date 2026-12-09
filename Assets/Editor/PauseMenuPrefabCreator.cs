@@ -70,7 +70,7 @@ namespace SenacJam.Editor
             line.sizeDelta = new Vector2(620f, 4f);
             line.anchoredPosition = new Vector2(0f, 90f);
 
-            string[] labels = { "RESUME", "RESTART", "MAIN MENU" };
+            string[] labels = { "RESUME", "CREDITS", "OPTIONS", "EXIT" };
             RectTransform[] options = new RectTransform[labels.Length];
             CanvasGroup[] optionGroups = new CanvasGroup[labels.Length];
             TMP_Text[] optionTexts = new TMP_Text[labels.Length];
@@ -109,13 +109,6 @@ namespace SenacJam.Editor
             SerializedObject animator = new SerializedObject(root.GetComponent<PauseMenuAnimator>());
             Set(animator, "overlay", overlay);
             Set(animator, "content", contentGroup);
-            Set(animator, "title", title.rectTransform);
-            Set(animator, "titleMask", titleMask);
-            Set(animator, "line", line);
-            Set(animator, "options", options);
-            Set(animator, "optionGroups", optionGroups);
-            Set(animator, "optionLabels", optionTexts);
-            Set(animator, "optionButtons", buttons);
             animator.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject menu = new SerializedObject(root.GetComponent<PauseMenu>());

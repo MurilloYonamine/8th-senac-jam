@@ -12,6 +12,7 @@ using UnityEngine.InputSystem;
 namespace SenacJam.Gameplay.Robots
 {
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(Rigidbody))]
     public sealed class RobotMovement : MonoBehaviour
     {
         private const float DirectionEpsilon = 0.000001f;
@@ -32,11 +33,14 @@ namespace SenacJam.Gameplay.Robots
         private ICameraService _cameraService;
         private RobotMovement _parentMovement;
         private MagneticInteractor _magneticInteractor;
+        private Rigidbody _body;
+        private Vector3 _pendingMovement;
 
         private void Awake()
         {
             RefreshParentMovement();
             _magneticInteractor = GetComponent<MagneticInteractor>();
+            _body = GetComponent<Rigidbody>();
             ConfigureInputAction();
         }
 
@@ -48,6 +52,7 @@ namespace SenacJam.Gameplay.Robots
         private void OnDisable()
         {
             _moveAction?.Disable();
+            _pendingMovement = Vector3.zero;
             ResetDirectionLock();
         }
 
@@ -67,12 +72,14 @@ namespace SenacJam.Gameplay.Robots
             if (slot == CameraRobotSlot.V && _parentMovement != null)
             {
                 ResetDirectionLock();
+                _pendingMovement = Vector3.zero;
                 return;
             }
 
             if (_magneticInteractor != null && _magneticInteractor.IsInteracting)
             {
                 ResetDirectionLock();
+                _pendingMovement = Vector3.zero;
                 return;
             }
 
@@ -88,6 +95,7 @@ namespace SenacJam.Gameplay.Robots
             if (Time.deltaTime <= 0f || inputDirection.sqrMagnitude <= Mathf.Epsilon)
             {
                 ResetDirectionLock();
+                _pendingMovement = Vector3.zero;
                 return;
             }
 
@@ -103,7 +111,16 @@ namespace SenacJam.Gameplay.Robots
 
             Vector3 movement = _lockedRight * inputDirection.x + _lockedForward * inputDirection.y;
             _lastMovement = Vector3.ClampMagnitude(movement, 1f);
-            transform.position += _lastMovement * moveSpeed * Time.deltaTime;
+            _pendingMovement = _lastMovement;
+        }
+
+        private void FixedUpdate()
+        {
+            if (_body == null || _body.isKinematic || _pendingMovement.sqrMagnitude <= Mathf.Epsilon)
+                return;
+
+            Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
+            _body.MovePosition(_body.position + displacement);
         }
 
         private void RefreshParentMovement()

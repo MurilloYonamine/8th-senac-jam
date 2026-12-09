@@ -172,7 +172,6 @@ namespace SenacJam.Gameplay.Robots
             {
                 _isAnimating = false;
                 SetCameraZoneEvaluationSuspended(false);
-                CompleteSeparation();
             }
         }
 

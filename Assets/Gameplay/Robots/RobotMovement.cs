@@ -1,7 +1,7 @@
 /*
  * Author: Murillo Gomes Yonamine
  * Date: 09/12/2026
- * Description: Aplica movimento relativo à câmera e sincroniza o parâmetro de animação do robô.
+ * Description: Aplica movimento relativo à câmera, orienta o robô e sincroniza sua animação.
  */
 using System;
 using SenacJam.Core.Services.ServiceLocator;
@@ -26,6 +26,10 @@ namespace SenacJam.Gameplay.Robots
         private Animator animator;
         [SerializeField, Tooltip("Parâmetro float compartilhado pelos controladores dos robôs.")]
         private string animationSpeedParameter = "Speed";
+        [SerializeField, Tooltip("Visual que deve olhar para a direção do deslocamento.")]
+        private Transform rotationTarget;
+        [SerializeField, Min(0f), Tooltip("Velocidade de rotação do visual em graus por segundo.")]
+        private float rotationSpeed = 720f;
         [SerializeField] private bool showGizmos;
 
         private InputAction _moveAction;
@@ -57,6 +61,8 @@ namespace SenacJam.Gameplay.Robots
             _lastObservedBodyPosition = _body.position;
             _hasObservedBodyPosition = true;
             ResolveAnimator();
+            if (rotationTarget == null)
+                rotationTarget = animator != null ? animator.transform : transform;
             ConfigureInputAction();
         }
 
@@ -164,6 +170,7 @@ namespace SenacJam.Gameplay.Robots
                 actualSpeed = Time.fixedDeltaTime > 0f
                     ? actualDisplacement.magnitude / Time.fixedDeltaTime
                     : 0f;
+                RotateTowardsMovement(actualDisplacement);
                 if (actualDisplacement.sqrMagnitude > DirectionEpsilon)
                     MovementApplied?.Invoke(actualDisplacement.magnitude);
             }
@@ -175,6 +182,22 @@ namespace SenacJam.Gameplay.Robots
             Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
             // TODO PEDRO: Coloca o audio aqui — passos A, V e AV, sincronizados com o movimento.
             _body.MovePosition(_body.position + displacement);
+        }
+
+        private void RotateTowardsMovement(Vector3 actualDisplacement)
+        {
+            if (rotationTarget == null || rotationSpeed <= 0f)
+                return;
+
+            Vector3 horizontalMovement = Vector3.ProjectOnPlane(actualDisplacement, Vector3.up);
+            if (horizontalMovement.sqrMagnitude <= DirectionEpsilon)
+                return;
+
+            Quaternion targetRotation = Quaternion.LookRotation(horizontalMovement.normalized, Vector3.up);
+            rotationTarget.rotation = Quaternion.RotateTowards(
+                rotationTarget.rotation,
+                targetRotation,
+                rotationSpeed * Time.fixedDeltaTime);
         }
 
         private void ResolveAnimator()

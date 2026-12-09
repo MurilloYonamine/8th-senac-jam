@@ -35,7 +35,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (!_isMagneticallyControlled || IsAccepted || _body.isKinematic)
                 return;
 
-            Vector3 velocityDelta = _desiredVelocity - _body.velocity;
+            Vector3 velocityDelta = _desiredVelocity - _body.linearVelocity;
             Vector3 acceleration = Vector3.ClampMagnitude(
                 velocityDelta / Mathf.Max(Time.fixedDeltaTime, 0.0001f),
                 maxAcceleration);
@@ -88,7 +88,7 @@ namespace SenacJam.Gameplay.Magnetic
                 return false;
 
             EndMagnetControl();
-            _body.velocity = Vector3.zero;
+            _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
             _constraintsBeforeAcceptance = _body.constraints;
             _body.constraints = RigidbodyConstraints.FreezeAll;

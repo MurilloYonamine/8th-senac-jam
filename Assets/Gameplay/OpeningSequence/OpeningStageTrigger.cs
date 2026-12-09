@@ -4,6 +4,7 @@
  * Descrição: Detecta a entrada dos robôs em uma região de progressão.
  */
 using System.Collections.Generic;
+using System;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Gameplay.Robots;
 using UnityEngine;
@@ -25,6 +26,9 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         public string RegionId => regionId;
         public OpeningRegionRequirement Requirement => requirement;
+        public bool IsSatisfied => IsSatisfiedInternal();
+        public event Action<OpeningStageTrigger> RegionEntered;
+        public event Action<OpeningStageTrigger> RegionExited;
 
         private void Awake()
         {
@@ -63,9 +67,11 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         private void Evaluate()
         {
-            bool satisfied = IsSatisfied();
-            if (controller == null || !satisfied)
+            bool satisfied = IsSatisfiedInternal();
+            if (!satisfied)
             {
+                if (_wasSatisfied)
+                    RegionExited?.Invoke(this);
                 _wasSatisfied = false;
                 return;
             }
@@ -73,11 +79,12 @@ namespace SenacJam.Gameplay.OpeningSequence
             if (!_wasSatisfied)
             {
                 _wasSatisfied = true;
-                controller.NotifyRegionEntered(regionId, requirement);
+                RegionEntered?.Invoke(this);
+                controller?.NotifyRegionEntered(regionId, requirement);
             }
         }
 
-        private bool IsSatisfied()
+        private bool IsSatisfiedInternal()
         {
             bool hasA = false;
             bool hasV = false;

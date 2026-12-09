@@ -77,7 +77,8 @@ namespace SenacJam.Gameplay.OpeningSequence
             if (!_started || _isCompleted || !IsPlaying())
                 return;
 
-            _stagePresentationElapsed += Time.unscaledDeltaTime;
+            if (HasVisiblePresentationForCurrentStage())
+                _stagePresentationElapsed += Time.unscaledDeltaTime;
 
             OpeningStage stage = CurrentStage;
             if (stage == null)
@@ -332,6 +333,7 @@ namespace SenacJam.Gameplay.OpeningSequence
                 return;
 
             if (stage.WaitForMinimumPresentation &&
+                HasPresentationsForCurrentStage() &&
                 _stagePresentationElapsed < stage.MinimumPresentationTime)
                 return;
 
@@ -399,6 +401,20 @@ namespace SenacJam.Gameplay.OpeningSequence
                 if (presentations[i] != null && presentations[i].StageId == stageId)
                     matches.Add(presentations[i]);
             return matches.ToArray();
+        }
+
+        private bool HasPresentationsForCurrentStage() =>
+            CurrentStage != null && FindPresentations(CurrentStage.Id).Length > 0;
+
+        private bool HasVisiblePresentationForCurrentStage()
+        {
+            OpeningStagePresentation[] stagePresentations =
+                CurrentStage != null ? FindPresentations(CurrentStage.Id) : Array.Empty<OpeningStagePresentation>();
+            for (int i = 0; i < stagePresentations.Length; i++)
+                if (stagePresentations[i] != null &&
+                    stagePresentations[i].IsVisibleForStage)
+                    return true;
+            return false;
         }
 
         private bool IsPlaying() =>

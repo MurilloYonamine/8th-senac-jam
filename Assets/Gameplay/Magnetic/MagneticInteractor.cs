@@ -103,8 +103,12 @@ namespace SenacJam.Gameplay.Magnetic
             if (target == null || !target.TryInteract(this, SourceColor))
                 return false;
 
-            _activeTarget = target;
+            bool isInstantInteraction = target.IsInstantInteraction;
+            if (!isInstantInteraction)
+                _activeTarget = target;
             InteractionSucceeded?.Invoke(target);
+            if (isInstantInteraction)
+                InteractionEnded?.Invoke(target);
             return true;
         }
 

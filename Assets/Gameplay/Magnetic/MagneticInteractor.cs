@@ -27,6 +27,7 @@ namespace SenacJam.Gameplay.Magnetic
         public MagneticColor SourceColor => _isCombined && robotSlot == CameraRobotSlot.A
             ? combinedColor
             : sourceColor;
+        public bool IsCombined => _isCombined;
         public float InteractionRadius => interactionRadius;
         public bool IsInteracting => _activeTarget != null;
 
@@ -102,8 +103,12 @@ namespace SenacJam.Gameplay.Magnetic
             if (target == null || !target.TryInteract(this, SourceColor))
                 return false;
 
-            _activeTarget = target;
+            bool isInstantInteraction = target.IsInstantInteraction;
+            if (!isInstantInteraction)
+                _activeTarget = target;
             InteractionSucceeded?.Invoke(target);
+            if (isInstantInteraction)
+                InteractionEnded?.Invoke(target);
             return true;
         }
 

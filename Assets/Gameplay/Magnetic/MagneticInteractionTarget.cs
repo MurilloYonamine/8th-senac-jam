@@ -12,8 +12,10 @@ namespace SenacJam.Gameplay.Magnetic
     {
         [SerializeField] private MagneticColor requiredColor = MagneticColor.Red;
         [SerializeField] private bool consumeOnInteraction;
+        private bool _instantPermanentInteraction;
 
         public MagneticColor RequiredColor => requiredColor;
+        public bool IsInstantInteraction => _instantPermanentInteraction;
         public bool IsAvailable => isActiveAndEnabled &&
             (!_consumed || !consumeOnInteraction) &&
             _activeInteractor == null;
@@ -24,16 +26,26 @@ namespace SenacJam.Gameplay.Magnetic
         private bool _consumed;
         private MagneticInteractor _activeInteractor;
 
+        public void ConfigureInstantPermanentInteraction()
+        {
+            _instantPermanentInteraction = true;
+            consumeOnInteraction = true;
+        }
+
         public bool TryInteract(MagneticInteractor interactor, MagneticColor sourceColor)
         {
             if (interactor == null || !IsAvailable ||
                 !MagneticColorRules.CanInteract(sourceColor, requiredColor))
                 return false;
 
-            if (consumeOnInteraction)
+            if (_instantPermanentInteraction)
                 _consumed = true;
-
-            _activeInteractor = interactor;
+            else
+            {
+                if (consumeOnInteraction)
+                    _consumed = true;
+                _activeInteractor = interactor;
+            }
             Interacted?.Invoke(this);
             return true;
         }
@@ -49,7 +61,8 @@ namespace SenacJam.Gameplay.Magnetic
 
         public void ResetInteraction()
         {
-            _consumed = false;
+            if (!_instantPermanentInteraction)
+                _consumed = false;
         }
     }
 }

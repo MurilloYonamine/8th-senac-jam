@@ -44,6 +44,16 @@ namespace SenacJam.Core.Services.Save
             return Validate(data, out error);
         }
 
+        public static SaveData Clone(SaveData source)
+        {
+            if (source == null)
+                return null;
+            string json = Serialize(source);
+            if (!TryDeserialize(json, out SaveData clone, out string error))
+                throw new InvalidOperationException(error);
+            return clone;
+        }
+
         public static bool Validate(SaveData data, out string error)
         {
             error = null;
@@ -58,6 +68,11 @@ namespace SenacJam.Core.Services.Save
                 error = "Cena do save ausente.";
                 return false;
             }
+            data.collectedPartIds ??= new System.Collections.Generic.List<string>();
+            data.activatedLeverIds ??= new System.Collections.Generic.List<string>();
+            data.permanentlyOpenedDoorIds ??= new System.Collections.Generic.List<string>();
+            data.magneticCargo ??= new System.Collections.Generic.List<CargoSaveState>();
+            data.pressedPressureButtonIds ??= new System.Collections.Generic.List<string>();
             if (!IsValidRobot(data.robotA) || !IsValidRobot(data.robotV))
             {
                 error = "Posição de robô inválida.";

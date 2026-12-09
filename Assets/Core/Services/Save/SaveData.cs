@@ -19,11 +19,15 @@ namespace SenacJam.Core.Services.Save
         public bool isGameCompleted;
         public RobotSaveState robotA = new RobotSaveState();
         public RobotSaveState robotV = new RobotSaveState();
+        public bool robotsCombined;
+        public float combinationRemainingTime;
         public List<string> collectedPartIds = new List<string>();
         public List<string> activatedLeverIds = new List<string>();
         public List<string> permanentlyOpenedDoorIds = new List<string>();
+        public List<string> pressedPressureButtonIds = new List<string>();
         public List<CargoSaveState> magneticCargo = new List<CargoSaveState>();
         public bool objectiveCompleted;
+        public bool finalButtonsActivated;
 
         public static SaveData CreateInitial(string sceneId)
         {

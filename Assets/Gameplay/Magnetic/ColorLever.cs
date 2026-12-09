@@ -29,6 +29,25 @@ namespace SenacJam.Gameplay.Magnetic
         public bool IsActivated => _activated;
         public event System.Action Activated;
 
+        /// <summary>
+        /// Restaura o estado sem emitir eventos, áudio ou autosave.
+        /// </summary>
+        public void RestoreActivated()
+        {
+            _activated = true;
+            _target ??= GetComponent<MagneticInteractionTarget>();
+            _target?.RestoreConsumed();
+            if (_animation != null)
+                StopCoroutine(_animation);
+            if (leverHandle != null)
+                leverHandle.localRotation = Quaternion.Euler(activatedLocalEulerAngles);
+            if (confirmationLight != null)
+            {
+                confirmationLight.color = confirmationColor;
+                confirmationLight.enabled = true;
+            }
+        }
+
         private void Awake()
         {
             _target = GetComponent<MagneticInteractionTarget>();

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SenacJam.Core.Services.Save;
 using SenacJam.Gameplay.Magnetic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -22,6 +23,7 @@ namespace SenacJam.Gameplay.Puzzles
 
         public bool IsPressed => _isPressed;
         public int OccupantCount => _occupants.Count;
+        public string PersistentId => GetComponent<SaveableEntity>()?.PersistentId;
 
         private void Awake()
         {
@@ -135,6 +137,15 @@ namespace SenacJam.Gameplay.Puzzles
 
             if (pressed) onPressed?.Invoke();
             else onReleased?.Invoke();
+        }
+
+        public void RestorePressed()
+        {
+            _isPressed = true;
+            PuzzleDoor[] targets = doors ?? System.Array.Empty<PuzzleDoor>();
+            foreach (PuzzleDoor door in targets)
+                if (door != null)
+                    door.SetPressureSource(this, true);
         }
 
         private void OnDisable()

@@ -4,28 +4,31 @@
  * Descrição: Conecta o SaveService às entidades espaciais básicas da cena.
  */
 using System;
+using SenacJam.Core.Services.Save;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Gameplay.Magnetic;
 using SenacJam.Gameplay.Puzzles;
 using SenacJam.Gameplay.Robots;
 using UnityEngine;
 
-namespace SenacJam.Core.Services.Save
+namespace SenacJam.Gameplay.Persistence
 {
     [DisallowMultipleComponent]
-    public sealed class WorldPersistenceCoordinator : MonoBehaviour
+    public sealed class WorldPersistenceCoordinator : MonoBehaviour, IWorldPersistenceCoordinator
     {
         [SerializeField, Min(1f)] private float autosaveInterval = 30f;
 
         private ISaveService _saveService;
         private RobotMovement _robotA;
         private RobotMovement _robotV;
+        private RobotCombinationController _combination;
         private RobotPartCollectible[] _parts = Array.Empty<RobotPartCollectible>();
         private RobotObjectiveProgress[] _objectives = Array.Empty<RobotObjectiveProgress>();
         private ColorLever[] _levers = Array.Empty<ColorLever>();
         private PuzzleDoor[] _doors = Array.Empty<PuzzleDoor>();
         private MagneticCargo[] _cargo = Array.Empty<MagneticCargo>();
         private MagneticSocket[] _sockets = Array.Empty<MagneticSocket>();
+        private PressureButton[] _pressureButtons = Array.Empty<PressureButton>();
         private float _nextAutosave;
         private Vector3 _lastA;
         private Vector3 _lastV;
@@ -36,6 +39,7 @@ namespace SenacJam.Core.Services.Save
             _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
             _robotA = null;
             _robotV = null;
+            _combination = FindFirstObjectByType<RobotCombinationController>();
 
             RobotMovement[] robots = FindObjectsByType<RobotMovement>(FindObjectsSortMode.None);
             foreach (RobotMovement robot in robots)
@@ -49,6 +53,7 @@ namespace SenacJam.Core.Services.Save
             _doors = FindObjectsByType<PuzzleDoor>(FindObjectsSortMode.None);
             _cargo = FindObjectsByType<MagneticCargo>(FindObjectsSortMode.None);
             _sockets = FindObjectsByType<MagneticSocket>(FindObjectsSortMode.None);
+            _pressureButtons = FindObjectsByType<PressureButton>(FindObjectsSortMode.None);
             foreach (RobotObjectiveProgress objective in _objectives)
             {
                 objective.ProgressChanged += OnProgressChanged;
@@ -58,6 +63,11 @@ namespace SenacJam.Core.Services.Save
                 lever.Activated += OnLeverActivated;
             foreach (MagneticSocket socket in _sockets)
                 socket.CargoAccepted += OnCargoAccepted;
+            if (_combination != null)
+            {
+                _combination.Combined += OnCombinationChanged;
+                _combination.Separated += OnCombinationChanged;
+            }
 
             _saveService.Initialize(sceneId);
             _saveService.SetSnapshotProvider(Capture);
@@ -135,7 +145,19 @@ namespace SenacJam.Core.Services.Save
             }
             foreach (RobotObjectiveProgress objective in _objectives)
                 if (objective != null)
+                {
                     data.objectiveCompleted |= objective.IsObjectiveCompleted;
+                    data.finalButtonsActivated |= objective.AreFinalButtonsActivated;
+                }
+            data.isGameCompleted = data.objectiveCompleted && data.finalButtonsActivated;
+            if (_combination != null)
+            {
+                data.robotsCombined = _combination.IsCombined;
+                data.combinationRemainingTime = _combination.RemainingCombineTime;
+            }
+            foreach (PressureButton button in _pressureButtons)
+                if (button != null && button.IsPressed && TryGetId(button, out string buttonId))
+                    data.pressedPressureButtonIds.Add(buttonId);
             return data;
         }
 
@@ -156,7 +178,10 @@ namespace SenacJam.Core.Services.Save
                 if (part != null && data.collectedPartIds.Contains(part.PartId))
                     part.RestoreCollected();
             foreach (RobotObjectiveProgress objective in _objectives)
+            {
                 objective?.RestoreCollectedParts(data.collectedPartIds);
+                objective?.RestoreFinalButtonsActivated(data.finalButtonsActivated);
+            }
             foreach (ColorLever lever in _levers)
                 if (lever != null && TryGetId(lever, out string leverId) &&
                     data.activatedLeverIds.Contains(leverId))
@@ -178,6 +203,12 @@ namespace SenacJam.Core.Services.Save
             }
             RestoreRobot(_robotA, data.robotA);
             RestoreRobot(_robotV, data.robotV);
+            if (_combination != null && data.robotsCombined)
+                _combination.RestoreCombined(data.combinationRemainingTime);
+            foreach (PressureButton button in _pressureButtons)
+                if (button != null && TryGetId(button, out string buttonId) &&
+                    data.pressedPressureButtonIds.Contains(buttonId))
+                    button.RestorePressed();
             _lastA = _robotA != null ? _robotA.transform.position : Vector3.zero;
             _lastV = _robotV != null ? _robotV.transform.position : Vector3.zero;
         }
@@ -208,6 +239,9 @@ namespace SenacJam.Core.Services.Save
                     return socket.SnapPoint;
             return null;
         }
+
+        private void OnCombinationChanged() =>
+            _saveService?.RequestSave("combination-changed");
 
         private static void RestoreRobot(RobotMovement robot, RobotSaveState state)
         {

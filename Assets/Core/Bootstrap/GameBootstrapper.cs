@@ -10,7 +10,6 @@ using SenacJam.Core.Services.Pause;
 using SenacJam.Core.Services.Save;
 using SenacJam.Core.Services.Scene;
 using SenacJam.Core.Services.ServiceLocator;
-using SenacJam.UI.Standby;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -25,8 +24,8 @@ namespace SenacJam.Core.Bootstrap
         private SceneService _sceneService;
         private PauseService _pauseService;
         private SaveService _saveService;
-        private WorldPersistenceCoordinator _worldPersistence;
-        private StandbyController _standbyController;
+        private IWorldPersistenceCoordinator _worldPersistence;
+        private IStandbyController _standbyController;
         private bool _initialized;
         private bool _startupComplete;
         private bool _startupRoutineStarted;
@@ -96,9 +95,6 @@ namespace SenacJam.Core.Bootstrap
             _sceneService = new SceneService(_eventBus);
             _pauseService = new PauseService(_gameStateService, _eventBus);
             _saveService = new SaveService(_eventBus);
-            _worldPersistence = gameObject.AddComponent<WorldPersistenceCoordinator>();
-            _standbyController = gameObject.AddComponent<StandbyController>();
-
             ServiceLocator.Register<IEventBus>(_eventBus);
             ServiceLocator.Register<IGameStateService>(_gameStateService);
             ServiceLocator.Register<ISceneService>(_sceneService);
@@ -108,6 +104,7 @@ namespace SenacJam.Core.Bootstrap
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            ResolveSceneIntegrations();
             _worldPersistence?.Configure(_saveService, scene.name);
             BeginGameplayStartup();
         }
@@ -121,8 +118,26 @@ namespace SenacJam.Core.Bootstrap
         {
             if (_startupComplete || !_initialized || _startupRoutineStarted) return;
 
+            ResolveSceneIntegrations();
             _startupRoutineStarted = true;
             StartCoroutine(EnterGameplayAfterSceneStart());
+        }
+
+        private void ResolveSceneIntegrations()
+        {
+            _worldPersistence = null;
+            _standbyController = null;
+            MonoBehaviour[] behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+            foreach (MonoBehaviour behaviour in behaviours)
+            {
+                if (_worldPersistence == null &&
+                    behaviour is IWorldPersistenceCoordinator persistence)
+                    _worldPersistence = persistence;
+                if (_standbyController == null &&
+                    behaviour is IStandbyController standby)
+                    _standbyController = standby;
+            }
         }
 
         private IEnumerator EnterGameplayAfterSceneStart()

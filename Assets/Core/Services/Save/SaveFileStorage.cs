@@ -15,7 +15,16 @@ namespace SenacJam.Core.Services.Save
         private const string BackupFileName = "savegame.backup.json";
         private const string TempFileName = "savegame.tmp";
 
-        public string RootPath => Application.persistentDataPath;
+        private readonly string _rootPath;
+
+        public SaveFileStorage(string rootPath = null)
+        {
+            _rootPath = string.IsNullOrWhiteSpace(rootPath)
+                ? Application.persistentDataPath
+                : rootPath;
+        }
+
+        public string RootPath => _rootPath;
         private string SavePath => Path.Combine(RootPath, SaveFileName);
         private string BackupPath => Path.Combine(RootPath, BackupFileName);
         private string TempPath => Path.Combine(RootPath, TempFileName);

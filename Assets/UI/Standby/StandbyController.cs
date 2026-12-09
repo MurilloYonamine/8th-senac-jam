@@ -10,16 +10,18 @@ using SenacJam.Core.Services.ServiceLocator;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace SenacJam.UI.Standby
 {
-    public sealed class StandbyController : MonoBehaviour
+    public sealed class StandbyController : MonoBehaviour, IStandbyController
     {
         [SerializeField, Min(0.1f)] private float wakeDuration = 0.9f;
         [SerializeField] private string prompt = "APERTE QUALQUER BOTÃO";
+        [SerializeField] private CanvasGroup standbyCanvasGroup;
+        [SerializeField] private TMP_Text promptLabel;
 
         private IGameStateService _gameState;
-        private CanvasGroup _canvasGroup;
         private bool _waitingForRelease;
         private bool _waking;
         private Sequence _pulse;
@@ -27,14 +29,20 @@ namespace SenacJam.UI.Standby
         public void Begin()
         {
             _gameState = ServiceLocator.Get<IGameStateService>();
-            BuildPrompt();
+            if (standbyCanvasGroup == null)
+            {
+                Debug.LogError("[Standby] CanvasGroup não configurado na cena.");
+                return;
+            }
+            if (promptLabel != null)
+                promptLabel.text = prompt;
             _waitingForRelease = HasAnyButtonPressed();
             _gameState.RequestStateChange(GameState.Standby);
-            _canvasGroup.alpha = 1f;
+            standbyCanvasGroup.alpha = 1f;
             _pulse?.Kill();
             _pulse = DOTween.Sequence()
-                .Append(_canvasGroup.DOFade(0.35f, 1.4f))
-                .Append(_canvasGroup.DOFade(1f, 1.4f))
+                .Append(standbyCanvasGroup.DOFade(0.35f, 1.4f))
+                .Append(standbyCanvasGroup.DOFade(1f, 1.4f))
                 .SetLoops(-1, LoopType.Yoyo)
                 .SetUpdate(true);
         }
@@ -57,38 +65,12 @@ namespace SenacJam.UI.Standby
         {
             _waking = true;
             _pulse?.Kill();
-            _canvasGroup.DOFade(0f, 0.2f).SetUpdate(true);
+            standbyCanvasGroup.DOFade(0f, 0.2f).SetUpdate(true);
             _gameState.RequestStateChange(GameState.WakingUp);
             yield return new WaitForSecondsRealtime(wakeDuration);
-            _canvasGroup.alpha = 0f;
+            standbyCanvasGroup.alpha = 0f;
             _gameState.RequestStateChange(GameState.Playing);
             _waking = false;
-        }
-
-        private void BuildPrompt()
-        {
-            if (_canvasGroup != null) return;
-
-            GameObject canvasObject = new GameObject("StandbyUI");
-            canvasObject.transform.SetParent(transform, false);
-            Canvas canvas = canvasObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100;
-            canvasObject.AddComponent<UnityEngine.UI.CanvasScaler>();
-            _canvasGroup = canvasObject.AddComponent<CanvasGroup>();
-
-            GameObject textObject = new GameObject("Prompt");
-            textObject.transform.SetParent(canvasObject.transform, false);
-            RectTransform rect = textObject.AddComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.1f, 0.04f);
-            rect.anchorMax = new Vector2(0.9f, 0.16f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            TMP_Text text = textObject.AddComponent<TextMeshProUGUI>();
-            text.text = prompt;
-            text.alignment = TextAlignmentOptions.Center;
-            text.fontSize = 24f;
-            text.color = new Color(0.92f, 0.92f, 0.92f, 1f);
         }
 
         private static bool HasAnyButtonPressed()

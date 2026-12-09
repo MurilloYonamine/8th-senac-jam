@@ -13,7 +13,7 @@ namespace SenacJam.Core.Services.Save
     public sealed class SaveService : ISaveService
     {
         private readonly IEventBus _eventBus;
-        private readonly SaveFileStorage _storage = new SaveFileStorage();
+        private readonly SaveFileStorage _storage;
         private SaveData _lastSafeSnapshot;
         private string _sceneId;
         private bool _initialized;
@@ -21,6 +21,7 @@ namespace SenacJam.Core.Services.Save
         private bool _restoreInProgress;
         private bool _operationInProgress;
         private bool _hasValidSave;
+        private string _pendingSaveReason;
         private Func<SaveData> _snapshotProvider;
         private Action<SaveData> _restoreHandler;
 
@@ -35,9 +36,10 @@ namespace SenacJam.Core.Services.Save
         public event Action LoadCompleted;
         public event Action<string> LoadFailed;
 
-        public SaveService(IEventBus eventBus)
+        public SaveService(IEventBus eventBus, SaveFileStorage storage = null)
         {
             _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
+            _storage = storage ?? new SaveFileStorage();
         }
 
         public void SetSnapshotProvider(Func<SaveData> provider)
@@ -94,8 +96,9 @@ namespace SenacJam.Core.Services.Save
         public void RequestSave(string reason)
         {
             _dirty = true;
+            _pendingSaveReason = string.IsNullOrWhiteSpace(reason) ? "pending" : reason;
             if (!_restoreInProgress)
-                SaveNow(reason);
+                SaveNow(_pendingSaveReason);
         }
 
         public bool SaveNow(string reason)
@@ -116,6 +119,7 @@ namespace SenacJam.Core.Services.Save
                 _lastSafeSnapshot = snapshot;
                 _hasValidSave = true;
                 _dirty = false;
+                _pendingSaveReason = null;
                 SaveCompleted?.Invoke();
                 _eventBus.Publish(new SaveCompletedEvent(snapshot.sceneId));
                 return true;
@@ -147,20 +151,29 @@ namespace SenacJam.Core.Services.Save
             _lastSafeSnapshot = SaveData.CreateInitial(_sceneId);
             _hasValidSave = false;
             _dirty = false;
+            _pendingSaveReason = null;
             return true;
         }
 
         public void BeginRestore() => _restoreInProgress = true;
-        public void EndRestore() => _restoreInProgress = false;
+        public void EndRestore()
+        {
+            _restoreInProgress = false;
+            if (_dirty && _initialized && !_operationInProgress)
+                SaveNow(string.IsNullOrWhiteSpace(_pendingSaveReason)
+                    ? "pending-after-restore"
+                    : _pendingSaveReason);
+        }
 
         private SaveData CaptureSnapshot()
         {
             SaveData data = _snapshotProvider?.Invoke()
                 ?? _lastSafeSnapshot
                 ?? SaveData.CreateInitial(_sceneId);
-            data.sceneId = _sceneId;
-            data.lastSavedAtUtc = DateTime.UtcNow.ToString("O");
-            return data;
+            SaveData safeCopy = SaveSerializer.Clone(data) ?? SaveData.CreateInitial(_sceneId);
+            safeCopy.sceneId = _sceneId;
+            safeCopy.lastSavedAtUtc = DateTime.UtcNow.ToString("O");
+            return safeCopy;
         }
 
         private delegate bool ReadFile(out string json, out string error);

@@ -71,6 +71,12 @@ namespace SenacJam.Gameplay.Robots
                 TryRequestDoor();
         }
 
+        public void RestoreFinalButtonsActivated(bool activated)
+        {
+            _finalButtonsActivated = activated;
+            _doorRequested = false;
+        }
+
         /// <summary>Allows the external button mechanism to request another door opening after it closes.</summary>
         public void AllowFinalDoorRetry()
         {

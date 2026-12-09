@@ -5,6 +5,7 @@
  */
 using System;
 using SenacJam.Core.Services.GameState;
+using SenacJam.Core.Services.Save;
 using SenacJam.Core.Services.ServiceLocator;
 using UnityEngine;
 using UnityEngine.Events;
@@ -126,6 +127,10 @@ namespace SenacJam.Gameplay.Robots
             if (!_session.CanCombine(distance))
                 return false;
 
+            if (ServiceLocator.TryGet(out ISaveService saveService) &&
+                !saveService.SaveNow("before-combination"))
+                return false;
+
             _isAnimating = true;
             AnimationStateChanged?.Invoke(true);
             if (!combinationAnimation.PlayCombine(robotA, robotV))
@@ -136,6 +141,15 @@ namespace SenacJam.Gameplay.Robots
             }
 
             return true;
+        }
+
+        public void RestoreCombined(float remainingTime)
+        {
+            if (robotA == null || robotV == null || _session == null)
+                return;
+            _isAnimating = false;
+            _session.RestoreCombined(remainingTime);
+            robotV.SetParent(robotA, true);
         }
 
         private void OnCombineAnimationFinished(bool completed)

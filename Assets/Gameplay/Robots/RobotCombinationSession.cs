@@ -20,14 +20,24 @@ namespace SenacJam.Gameplay.Robots
             MaxCombineDistance = Mathf.Max(0f, maxCombineDistance);
         }
 
-        public bool TryCombine(float distance)
+        public bool CanCombine(float distance)
         {
-            if (IsCombined || distance > MaxCombineDistance)
+            return !IsCombined && distance <= MaxCombineDistance;
+        }
+
+        public bool BeginCombine()
+        {
+            if (IsCombined)
                 return false;
 
             IsCombined = true;
             RemainingTime = Duration;
             return true;
+        }
+
+        public bool TryCombine(float distance)
+        {
+            return CanCombine(distance) && BeginCombine();
         }
 
         public bool Tick(float deltaTime)
@@ -36,11 +46,7 @@ namespace SenacJam.Gameplay.Robots
                 return false;
 
             RemainingTime = Mathf.Max(0f, RemainingTime - Mathf.Max(0f, deltaTime));
-            if (RemainingTime > 0f)
-                return false;
-
-            Separate();
-            return true;
+            return RemainingTime <= 0f;
         }
 
         public void Separate()

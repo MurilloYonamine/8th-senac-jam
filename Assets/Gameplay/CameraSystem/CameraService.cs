@@ -174,6 +174,12 @@ namespace SenacJam.Gameplay.CameraSystem
             EvaluateZones(force: true);
         }
 
+        public void RebuildAfterWorldRestore()
+        {
+            ConfigureOutputCameras();
+            EvaluateZones(force: true);
+        }
+
         public void OnPause()
         {
             _paused = true;

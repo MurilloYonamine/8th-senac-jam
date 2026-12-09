@@ -11,6 +11,8 @@ namespace SenacJam.Core.Services.Save
     {
         bool HasValidSave { get; }
         bool IsBusy { get; }
+        bool IsDirty { get; }
+        bool CreditsSeen { get; }
         bool IsRestoreInProgress { get; }
         event Action SaveStarted;
         event Action SaveCompleted;
@@ -21,10 +23,12 @@ namespace SenacJam.Core.Services.Save
         void Initialize(string sceneId);
         void SetSnapshotProvider(Func<SaveData> provider);
         void SetRestoreHandler(Action<SaveData> handler);
+        void SetRestoreValidator(Func<SaveData, bool> validator);
         bool LoadLatest();
         void RequestSave(string reason);
         bool SaveNow(string reason);
         void MarkWorldDirty();
+        void MarkCreditsSeen();
         bool DeleteProgress();
         void BeginRestore();
         void EndRestore();

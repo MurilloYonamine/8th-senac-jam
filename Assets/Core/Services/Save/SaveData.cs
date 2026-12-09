@@ -17,10 +17,9 @@ namespace SenacJam.Core.Services.Save
         public string sceneId;
         public string lastSavedAtUtc;
         public bool isGameCompleted;
+        public bool creditsSeen;
         public RobotSaveState robotA = new RobotSaveState();
         public RobotSaveState robotV = new RobotSaveState();
-        public bool robotsCombined;
-        public float combinationRemainingTime;
         public List<string> collectedPartIds = new List<string>();
         public List<string> activatedLeverIds = new List<string>();
         public List<string> permanentlyOpenedDoorIds = new List<string>();

@@ -107,8 +107,10 @@ namespace SenacJam.Tests
         public void NewGameDeletesMainBackupAndTempFiles()
         {
             var storage = new SaveFileStorage(_root);
-            Assert.That(storage.TryWrite("one", out _), Is.True);
-            Assert.That(storage.TryWrite("two", out _), Is.True);
+            Assert.That(storage.TryWrite(SaveSerializer.Serialize(
+                SaveData.CreateInitial("SampleScene")), out _), Is.True);
+            Assert.That(storage.TryWrite(SaveSerializer.Serialize(
+                SaveData.CreateInitial("SampleScene")), out _), Is.True);
             File.WriteAllText(Path.Combine(_root, "savegame.tmp"), "temp");
             var service = new SaveService(new EventBus(), storage);
             service.Initialize("SampleScene");
@@ -141,12 +143,55 @@ namespace SenacJam.Tests
         }
 
         [Test]
-        public void DuplicateIdsAreDetectedBySet()
+        public void DuplicateIdsAreDetectedByValidator()
         {
-            const string duplicate = "duplicate-id";
-            var ids = new System.Collections.Generic.HashSet<string>();
-            Assert.That(ids.Add(duplicate), Is.True);
-            Assert.That(ids.Add(duplicate), Is.False);
+            Assert.That(PersistentIdValidator.AreUnique(
+                new[] { "robot-a", "robot-v", "robot-a" }, out string invalid), Is.False);
+            Assert.That(invalid, Is.EqualTo("robot-a"));
+        }
+
+        [Test]
+        public void NullSnapshotDoesNotReplaceLastSafeSnapshot()
+        {
+            var storage = new SaveFileStorage(_root);
+            var service = new SaveService(new EventBus(), storage);
+            service.Initialize("SampleScene");
+            SaveData safe = SaveData.CreateInitial("SampleScene");
+            safe.collectedPartIds.Add("safe");
+            service.SetSnapshotProvider(() => safe);
+            Assert.That(service.SaveNow("safe"), Is.True);
+            service.SetSnapshotProvider(() => null);
+            service.MarkWorldDirty();
+            Assert.That(service.SaveNow("unsafe"), Is.False);
+            Assert.That(storage.TryRead(out string json, out _), Is.True);
+            Assert.That(SaveSerializer.TryDeserialize(json, out SaveData loaded, out _), Is.True);
+            Assert.That(loaded.collectedPartIds, Contains.Item("safe"));
+        }
+
+        [Test]
+        public void WrongSceneMainFallsBackToCompatibleBackup()
+        {
+            var storage = new SaveFileStorage(_root);
+            SaveData first = SaveData.CreateInitial("SampleScene");
+            first.collectedPartIds.Add("backup");
+            SaveData second = SaveData.CreateInitial("OtherScene");
+            Assert.That(storage.TryWrite(SaveSerializer.Serialize(first), out _), Is.True);
+            Assert.That(storage.TryWrite(SaveSerializer.Serialize(second), out _), Is.True);
+
+            var service = new SaveService(new EventBus(), storage);
+            service.Initialize("SampleScene");
+            Assert.That(service.LoadLatest(), Is.True);
+            Assert.That(service.HasValidSave, Is.True);
+        }
+
+        [Test]
+        public void SerializerRejectsDuplicatePersistentIds()
+        {
+            SaveData data = SaveData.CreateInitial("SampleScene");
+            data.collectedPartIds.Add("same");
+            data.collectedPartIds.Add("same");
+            string json = JsonUtility.ToJson(data);
+            Assert.That(SaveSerializer.TryDeserialize(json, out _, out _), Is.False);
         }
     }
 }

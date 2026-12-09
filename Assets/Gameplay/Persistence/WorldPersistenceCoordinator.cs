@@ -4,6 +4,8 @@
  * Descrição: Conecta o SaveService às entidades espaciais básicas da cena.
  */
 using System;
+using SenacJam.Core.Services.GameState;
+using SenacJam.Core.Services.ServiceLocator;
 using SenacJam.Core.Services.Save;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Gameplay.Magnetic;
@@ -29,13 +31,17 @@ namespace SenacJam.Gameplay.Persistence
         private MagneticCargo[] _cargo = Array.Empty<MagneticCargo>();
         private MagneticSocket[] _sockets = Array.Empty<MagneticSocket>();
         private PressureButton[] _pressureButtons = Array.Empty<PressureButton>();
+        private MagneticInteractor[] _interactors = Array.Empty<MagneticInteractor>();
+        private RobotEscapeExit[] _escapeExits = Array.Empty<RobotEscapeExit>();
         private float _nextAutosave;
         private Vector3 _lastA;
         private Vector3 _lastV;
+        private SaveData _lastSuccessfulSnapshot;
         private bool _configured;
 
         public void Configure(ISaveService saveService, string sceneId)
         {
+            Unsubscribe();
             _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
             _robotA = null;
             _robotV = null;
@@ -54,6 +60,8 @@ namespace SenacJam.Gameplay.Persistence
             _cargo = FindObjectsByType<MagneticCargo>(FindObjectsSortMode.None);
             _sockets = FindObjectsByType<MagneticSocket>(FindObjectsSortMode.None);
             _pressureButtons = FindObjectsByType<PressureButton>(FindObjectsSortMode.None);
+            _interactors = FindObjectsByType<MagneticInteractor>(FindObjectsSortMode.None);
+            _escapeExits = FindObjectsByType<RobotEscapeExit>(FindObjectsSortMode.None);
             foreach (RobotObjectiveProgress objective in _objectives)
             {
                 objective.ProgressChanged += OnProgressChanged;
@@ -65,13 +73,14 @@ namespace SenacJam.Gameplay.Persistence
                 socket.CargoAccepted += OnCargoAccepted;
             if (_combination != null)
             {
-                _combination.Combined += OnCombinationChanged;
                 _combination.Separated += OnCombinationChanged;
             }
 
             _saveService.Initialize(sceneId);
             _saveService.SetSnapshotProvider(Capture);
             _saveService.SetRestoreHandler(Restore);
+            _saveService.SetRestoreValidator(ValidateWorldSnapshot);
+            _saveService.SaveCompleted += OnSaveCompleted;
             _configured = true;
             _nextAutosave = Time.unscaledTime + autosaveInterval;
 
@@ -79,9 +88,20 @@ namespace SenacJam.Gameplay.Persistence
                 _saveService.SaveNow("initial-world");
         }
 
-        private void Update()
+    private void Update()
         {
-            if (!_configured || Time.unscaledTime < _nextAutosave)
+            if (!_configured)
+                return;
+
+            if (ServiceLocator.TryGet(out IGameStateService gameState) &&
+                gameState.CurrentState == GameState.Playing &&
+                _saveService.IsDirty && !_saveService.IsBusy)
+                _saveService.SaveNow("pending-safe-state");
+
+            if (!ServiceLocator.TryGet(out IGameStateService state) ||
+                (state.CurrentState != GameState.Playing &&
+                 state.CurrentState != GameState.Paused) ||
+                Time.unscaledTime < _nextAutosave)
                 return;
 
             _nextAutosave = Time.unscaledTime + autosaveInterval;
@@ -91,14 +111,17 @@ namespace SenacJam.Gameplay.Persistence
         public void SaveIfChanged(string reason)
         {
             SaveData snapshot = Capture();
-            if (snapshot.robotA.valid && snapshot.robotV.valid &&
-                snapshot.robotA.position.ToVector3() == _lastA &&
-                snapshot.robotV.position.ToVector3() == _lastV)
+            if (snapshot == null ||
+                (_lastSuccessfulSnapshot != null &&
+                 AreEquivalent(snapshot, _lastSuccessfulSnapshot)))
                 return;
 
-            _lastA = snapshot.robotA.position.ToVector3();
-            _lastV = snapshot.robotV.position.ToVector3();
-            _saveService.SaveNow(reason);
+            if (_saveService.SaveNow(reason))
+            {
+                _lastA = snapshot.robotA.position.ToVector3();
+                _lastV = snapshot.robotV.position.ToVector3();
+                _lastSuccessfulSnapshot = SaveSerializer.Clone(snapshot);
+            }
         }
 
         private void OnProgressChanged(int collected, int required) =>
@@ -115,9 +138,13 @@ namespace SenacJam.Gameplay.Persistence
 
         private SaveData Capture()
         {
+            if (!IsWorldSafe())
+                return null;
+
             SaveData data = SaveData.CreateInitial(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-            CaptureRobot(_robotA, data.robotA, "robot-a");
-            CaptureRobot(_robotV, data.robotV, "robot-v");
+            if (!CaptureRobot(_robotA, data.robotA, "robot-a") ||
+                !CaptureRobot(_robotV, data.robotV, "robot-v"))
+                return null;
             foreach (RobotPartCollectible part in _parts)
                 if (part != null && part.IsCollected && !string.IsNullOrWhiteSpace(part.PartId))
                     data.collectedPartIds.Add(part.PartId);
@@ -139,6 +166,9 @@ namespace SenacJam.Gameplay.Persistence
                     accepted = cargo.IsAccepted,
                     valid = true
                 };
+                if (!cargoData.position.IsFinite || !cargoData.rotation.IsFinite ||
+                    !IsPositionSafe(cargo.Body.position, cargo))
+                    return null;
                 if (cargo.IsAccepted && cargo.PlannedDestination != null)
                     cargoData.socketId = FindSocketId(cargo.PlannedDestination);
                 data.magneticCargo.Add(cargoData);
@@ -149,27 +179,27 @@ namespace SenacJam.Gameplay.Persistence
                     data.objectiveCompleted |= objective.IsObjectiveCompleted;
                     data.finalButtonsActivated |= objective.AreFinalButtonsActivated;
                 }
-            data.isGameCompleted = data.objectiveCompleted && data.finalButtonsActivated;
-            if (_combination != null)
-            {
-                data.robotsCombined = _combination.IsCombined;
-                data.combinationRemainingTime = _combination.RemainingCombineTime;
-            }
+            data.isGameCompleted = false;
+            foreach (RobotEscapeExit exit in _escapeExits)
+                if (exit != null && exit.IsComplete)
+                    data.isGameCompleted = true;
             foreach (PressureButton button in _pressureButtons)
                 if (button != null && button.IsPressed && TryGetId(button, out string buttonId))
                     data.pressedPressureButtonIds.Add(buttonId);
             return data;
         }
 
-        private static void CaptureRobot(RobotMovement robot, RobotSaveState state, string identity)
+        private static bool CaptureRobot(RobotMovement robot, RobotSaveState state, string identity)
         {
             state.identity = identity;
-            if (robot == null) return;
+            if (robot == null) return false;
 
             Rigidbody body = robot.Body != null ? robot.Body : robot.GetComponent<Rigidbody>();
             state.position = new Vector3Data(body != null ? body.position : robot.transform.position);
             state.rotation = new QuaternionData(body != null ? body.rotation : robot.transform.rotation);
-            state.valid = state.position.IsFinite && state.rotation.IsFinite;
+            state.valid = state.position.IsFinite && state.rotation.IsFinite &&
+                IsPositionSafe(state.position.ToVector3(), robot);
+            return state.valid;
         }
 
         private void Restore(SaveData data)
@@ -203,14 +233,79 @@ namespace SenacJam.Gameplay.Persistence
             }
             RestoreRobot(_robotA, data.robotA);
             RestoreRobot(_robotV, data.robotV);
-            if (_combination != null && data.robotsCombined)
-                _combination.RestoreCombined(data.combinationRemainingTime);
             foreach (PressureButton button in _pressureButtons)
                 if (button != null && TryGetId(button, out string buttonId) &&
                     data.pressedPressureButtonIds.Contains(buttonId))
                     button.RestorePressed();
+            if (data.isGameCompleted)
+                foreach (RobotEscapeExit exit in _escapeExits)
+                    exit?.RestoreVictory();
+            if (ServiceLocator.TryGet(out ICameraService cameraService))
+                cameraService.RebuildAfterWorldRestore();
             _lastA = _robotA != null ? _robotA.transform.position : Vector3.zero;
             _lastV = _robotV != null ? _robotV.transform.position : Vector3.zero;
+            _lastSuccessfulSnapshot = SaveSerializer.Clone(data);
+        }
+
+        private bool ValidateWorldSnapshot(SaveData data)
+        {
+            if (data == null || !data.robotA.valid || !data.robotV.valid ||
+                !IsPositionSafe(data.robotA.position.ToVector3(), _robotA) ||
+                !IsPositionSafe(data.robotV.position.ToVector3(), _robotV))
+                return false;
+
+            var partIds = new System.Collections.Generic.HashSet<string>(
+                StringComparer.Ordinal);
+            foreach (RobotPartCollectible part in _parts)
+                if (part != null && !string.IsNullOrWhiteSpace(part.PartId))
+                    partIds.Add(part.PartId);
+            foreach (string id in data.collectedPartIds)
+                if (!partIds.Contains(id)) return false;
+
+            if (!AllIdsExist(data.activatedLeverIds, _levers) ||
+                !AllIdsExist(data.permanentlyOpenedDoorIds, _doors) ||
+                !AllIdsExist(data.pressedPressureButtonIds, _pressureButtons))
+                return false;
+
+            var cargoIds = new System.Collections.Generic.HashSet<string>(
+                StringComparer.Ordinal);
+            foreach (MagneticCargo cargo in _cargo)
+                if (cargo != null && TryGetId(cargo, out string id))
+                    cargoIds.Add(id);
+            foreach (CargoSaveState cargo in data.magneticCargo)
+            {
+                if (cargo == null || !cargoIds.Contains(cargo.identity) ||
+                    !cargo.valid || !IsPositionSafe(cargo.position.ToVector3(), FindCargo(cargo.identity)))
+                    return false;
+                if (cargo.accepted && FindSocketPoint(cargo.socketId) == null)
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool AllIdsExist<T>(System.Collections.Generic.List<string> ids, T[] components)
+            where T : Component
+        {
+            foreach (string id in ids)
+            {
+                bool found = false;
+                foreach (T component in components)
+                    if (TryGetId(component, out string componentId) && componentId == id)
+                    {
+                        found = true;
+                        break;
+                    }
+                if (!found) return false;
+            }
+            return true;
+        }
+
+        private MagneticCargo FindCargo(string id)
+        {
+            foreach (MagneticCargo cargo in _cargo)
+                if (cargo != null && TryGetId(cargo, out string cargoId) && cargoId == id)
+                    return cargo;
+            return null;
         }
 
         private static bool TryGetId(Component component, out string id)
@@ -242,6 +337,88 @@ namespace SenacJam.Gameplay.Persistence
 
         private void OnCombinationChanged() =>
             _saveService?.RequestSave("combination-changed");
+
+        private void OnSaveCompleted()
+        {
+            SaveData snapshot = Capture();
+            if (snapshot != null)
+                _lastSuccessfulSnapshot = SaveSerializer.Clone(snapshot);
+        }
+
+        private bool IsWorldSafe()
+        {
+            if (_combination != null && _combination.IsAnimating)
+                return false;
+            foreach (MagneticInteractor interactor in _interactors)
+                if (interactor != null && interactor.IsInteracting)
+                    return false;
+            foreach (PuzzleDoor door in _doors)
+                if (door != null && door.IsOpen && !door.IsPermanent)
+                    return false;
+            foreach (RobotEscapeExit exit in _escapeExits)
+                if (exit != null && exit.IsEscapeWindowOpen)
+                    return false;
+            if (ServiceLocator.TryGet(out IGameStateService state) &&
+                (state.CurrentState == GameState.Loading ||
+                 state.CurrentState == GameState.Standby ||
+                 state.CurrentState == GameState.WakingUp))
+                return false;
+            return true;
+        }
+
+        private static bool IsPositionSafe(Vector3 position, Component owner)
+        {
+            if (owner == null || !IsFinite(position) || position.sqrMagnitude > 100000000f)
+                return false;
+            Collider[] overlaps = Physics.OverlapSphere(position, 0.05f,
+                ~0, QueryTriggerInteraction.Ignore);
+            foreach (Collider collider in overlaps)
+                if (collider != null && collider.transform != owner.transform &&
+                    !collider.transform.IsChildOf(owner.transform) &&
+                    !owner.transform.IsChildOf(collider.transform))
+                    return false;
+            return true;
+        }
+
+        private static bool IsFinite(Vector3 value) =>
+            !float.IsNaN(value.x) && !float.IsInfinity(value.x) &&
+            !float.IsNaN(value.y) && !float.IsInfinity(value.y) &&
+            !float.IsNaN(value.z) && !float.IsInfinity(value.z);
+
+        private static bool AreEquivalent(SaveData left, SaveData right)
+        {
+            if (left == null || right == null) return false;
+            string leftTime = left.lastSavedAtUtc;
+            string rightTime = right.lastSavedAtUtc;
+            left.lastSavedAtUtc = null;
+            right.lastSavedAtUtc = null;
+            string leftJson = JsonUtility.ToJson(left);
+            string rightJson = JsonUtility.ToJson(right);
+            left.lastSavedAtUtc = leftTime;
+            right.lastSavedAtUtc = rightTime;
+            return string.Equals(leftJson, rightJson, StringComparison.Ordinal);
+        }
+
+        private void Unsubscribe()
+        {
+            foreach (RobotObjectiveProgress objective in _objectives)
+            {
+                if (objective == null) continue;
+                objective.ProgressChanged -= OnProgressChanged;
+                objective.ObjectiveCompleted -= OnObjectiveCompleted;
+            }
+            foreach (ColorLever lever in _levers)
+                if (lever != null) lever.Activated -= OnLeverActivated;
+            foreach (MagneticSocket socket in _sockets)
+                if (socket != null) socket.CargoAccepted -= OnCargoAccepted;
+            if (_combination != null)
+            {
+                _combination.Separated -= OnCombinationChanged;
+            }
+            if (_saveService != null)
+                _saveService.SaveCompleted -= OnSaveCompleted;
+            _configured = false;
+        }
 
         private static void RestoreRobot(RobotMovement robot, RobotSaveState state)
         {

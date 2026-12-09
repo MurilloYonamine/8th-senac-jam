@@ -89,6 +89,14 @@ namespace SenacJam.Gameplay.Robots
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
+        public void RestoreVictory()
+        {
+            _complete = true;
+            _windowOpen = false;
+            _robotAColliders.Clear();
+            _robotVColliders.Clear();
+        }
+
         private void ExpireWindowIfNeeded()
         {
             if (!_windowOpen || Time.time < _deadline)

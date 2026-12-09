@@ -81,12 +81,44 @@ namespace SenacJam.Core.Services.Save
             error = null;
             try
             {
+                if (!SaveSerializer.TryDeserialize(json, out _, out string validationError))
+                {
+                    error = $"Save rejeitado: {validationError}";
+                    return false;
+                }
                 Directory.CreateDirectory(RootPath);
                 File.WriteAllText(TempPath, json);
-                if (File.Exists(SavePath))
-                    File.Copy(SavePath, BackupPath, true);
-                File.Copy(TempPath, SavePath, true);
-                File.Delete(TempPath);
+                if (!File.Exists(SavePath))
+                {
+                    File.Move(TempPath, SavePath);
+                    return true;
+                }
+
+                bool mainIsValid = TryRead(out string current, out _) &&
+                    SaveSerializer.TryDeserialize(current, out _, out _);
+                if (mainIsValid)
+                {
+                    try
+                    {
+                        File.Replace(TempPath, SavePath, BackupPath, true);
+                    }
+                    catch (Exception exception) when (
+                        exception is PlatformNotSupportedException ||
+                        exception is IOException)
+                    {
+                        File.Copy(SavePath, BackupPath, true);
+                        File.Copy(TempPath, SavePath, true);
+                        File.Delete(TempPath);
+                    }
+                }
+                else
+                {
+                    // Never replace a known-good backup with a corrupt main file.
+                    string quarantine = SavePath + ".corrupt";
+                    DeleteIfExists(quarantine);
+                    File.Move(SavePath, quarantine);
+                    File.Move(TempPath, SavePath);
+                }
                 return true;
             }
             catch (Exception exception)

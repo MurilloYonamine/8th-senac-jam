@@ -18,15 +18,14 @@ namespace SenacJam.EditorTools
         {
             SaveableEntity[] entities = Object.FindObjectsByType<SaveableEntity>(
                 FindObjectsSortMode.None);
-            var ids = new HashSet<string>();
+            var ids = new List<string>();
             int errors = 0;
             foreach (SaveableEntity entity in entities)
+                ids.Add(entity.PersistentId);
+            if (!PersistentIdValidator.AreUnique(ids, out string invalidId))
             {
-                if (string.IsNullOrWhiteSpace(entity.PersistentId) || !ids.Add(entity.PersistentId))
-                {
-                    Debug.LogError($"[SaveService] ID vazio ou duplicado: {entity.name}", entity);
-                    errors++;
-                }
+                Debug.LogError($"[SaveService] ID vazio ou duplicado: {invalidId}");
+                errors++;
             }
 
             Debug.Log($"[SaveService] IDs verificados: {entities.Length}; erros: {errors}.");

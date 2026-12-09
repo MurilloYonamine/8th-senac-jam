@@ -21,12 +21,16 @@ namespace SenacJam.Core.Services.Save
         private bool _restoreInProgress;
         private bool _operationInProgress;
         private bool _hasValidSave;
+        private bool _creditsSeen;
         private string _pendingSaveReason;
         private Func<SaveData> _snapshotProvider;
         private Action<SaveData> _restoreHandler;
+        private Func<SaveData, bool> _restoreValidator;
 
         public bool HasValidSave => _hasValidSave;
         public bool IsBusy => _operationInProgress;
+        public bool IsDirty => _dirty;
+        public bool CreditsSeen => _creditsSeen;
         public bool IsRestoreInProgress => _restoreInProgress;
         public bool IsInputBlocked => _restoreInProgress;
 
@@ -52,12 +56,20 @@ namespace SenacJam.Core.Services.Save
             _restoreHandler = handler;
         }
 
+        public void SetRestoreValidator(Func<SaveData, bool> validator)
+        {
+            _restoreValidator = validator;
+        }
+
         public void Initialize(string sceneId)
         {
             _sceneId = sceneId;
             _initialized = true;
-            if (_lastSafeSnapshot == null)
-                _lastSafeSnapshot = SaveData.CreateInitial(sceneId);
+            _dirty = false;
+            _pendingSaveReason = null;
+            _hasValidSave = false;
+            _creditsSeen = false;
+            _lastSafeSnapshot = SaveData.CreateInitial(sceneId);
         }
 
         public bool LoadLatest()
@@ -66,18 +78,16 @@ namespace SenacJam.Core.Services.Save
             BeginRestore();
             try
             {
-                if (TryLoadFile(_storage.TryRead, out SaveData loaded) ||
-                    TryLoadFile(_storage.TryReadBackup, out loaded))
+                if (TryLoadCompatible(_storage.TryRead, out SaveData loaded) ||
+                    TryLoadCompatible(_storage.TryReadBackup, out loaded))
                 {
-                    if (string.Equals(loaded.sceneId, _sceneId, StringComparison.Ordinal))
-                    {
-                        _lastSafeSnapshot = loaded;
-                        _hasValidSave = true;
-                        _restoreHandler?.Invoke(loaded);
-                        LoadCompleted?.Invoke();
-                        _eventBus.Publish(new LoadCompletedEvent(_sceneId));
-                        return true;
-                    }
+                    _lastSafeSnapshot = loaded;
+                    _creditsSeen = loaded.creditsSeen;
+                    _hasValidSave = true;
+                    _restoreHandler?.Invoke(loaded);
+                    LoadCompleted?.Invoke();
+                    _eventBus.Publish(new LoadCompletedEvent(_sceneId));
+                    return true;
                 }
 
                 _lastSafeSnapshot = SaveData.CreateInitial(_sceneId);
@@ -112,6 +122,18 @@ namespace SenacJam.Core.Services.Save
             try
             {
                 SaveData snapshot = CaptureSnapshot();
+                if (snapshot == null)
+                {
+                    SaveFailed?.Invoke("Snapshot inseguro; gravação adiada.");
+                    return false;
+                }
+                if (!_dirty && _lastSafeSnapshot != null &&
+                    AreEquivalent(snapshot, _lastSafeSnapshot))
+                {
+                    SaveCompleted?.Invoke();
+                    _eventBus.Publish(new SaveCompletedEvent(snapshot.sceneId));
+                    return true;
+                }
                 string json = SaveSerializer.Serialize(snapshot);
                 if (!_storage.TryWrite(json, out string error))
                     throw new InvalidOperationException(error);
@@ -138,6 +160,13 @@ namespace SenacJam.Core.Services.Save
 
         public void MarkWorldDirty() => _dirty = true;
 
+        public void MarkCreditsSeen()
+        {
+            _creditsSeen = true;
+            _dirty = true;
+            _pendingSaveReason ??= "credits-seen";
+        }
+
         public bool DeleteProgress()
         {
             if (_operationInProgress) return false;
@@ -150,6 +179,7 @@ namespace SenacJam.Core.Services.Save
 
             _lastSafeSnapshot = SaveData.CreateInitial(_sceneId);
             _hasValidSave = false;
+            _creditsSeen = false;
             _dirty = false;
             _pendingSaveReason = null;
             return true;
@@ -167,22 +197,38 @@ namespace SenacJam.Core.Services.Save
 
         private SaveData CaptureSnapshot()
         {
-            SaveData data = _snapshotProvider?.Invoke()
-                ?? _lastSafeSnapshot
-                ?? SaveData.CreateInitial(_sceneId);
+            SaveData data = _snapshotProvider?.Invoke();
+            if (data == null)
+                return null;
             SaveData safeCopy = SaveSerializer.Clone(data) ?? SaveData.CreateInitial(_sceneId);
             safeCopy.sceneId = _sceneId;
+            safeCopy.creditsSeen |= _creditsSeen;
             safeCopy.lastSavedAtUtc = DateTime.UtcNow.ToString("O");
             return safeCopy;
         }
 
+        private static bool AreEquivalent(SaveData left, SaveData right)
+        {
+            string leftTime = left.lastSavedAtUtc;
+            string rightTime = right.lastSavedAtUtc;
+            left.lastSavedAtUtc = null;
+            right.lastSavedAtUtc = null;
+            string leftJson = JsonUtility.ToJson(left);
+            string rightJson = JsonUtility.ToJson(right);
+            left.lastSavedAtUtc = leftTime;
+            right.lastSavedAtUtc = rightTime;
+            return string.Equals(leftJson, rightJson, StringComparison.Ordinal);
+        }
+
         private delegate bool ReadFile(out string json, out string error);
 
-        private static bool TryLoadFile(ReadFile read, out SaveData data)
+        private bool TryLoadCompatible(ReadFile read, out SaveData data)
         {
             data = null;
             if (!read(out string json, out _)) return false;
-            return SaveSerializer.TryDeserialize(json, out data, out _);
+            return SaveSerializer.TryDeserialize(json, out data, out _) &&
+                   string.Equals(data.sceneId, _sceneId, StringComparison.Ordinal) &&
+                   (_restoreValidator == null || _restoreValidator(data));
         }
     }
 }

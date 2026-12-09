@@ -36,7 +36,8 @@ namespace SenacJam.UI.Standby
             }
             if (promptLabel != null)
                 promptLabel.text = prompt;
-            _waitingForRelease = HasAnyButtonPressed();
+            _waking = false;
+            _waitingForRelease = HasAnyButtonHeld();
             _gameState.RequestStateChange(GameState.Standby);
             standbyCanvasGroup.alpha = 1f;
             _pulse?.Kill();
@@ -52,7 +53,7 @@ namespace SenacJam.UI.Standby
             if (_gameState == null || _gameState.CurrentState != GameState.Standby ||
                 _waking || _waitingForRelease)
             {
-                if (_waitingForRelease && !HasAnyButtonPressed())
+                if (_waitingForRelease && !HasAnyButtonHeld())
                     _waitingForRelease = false;
                 return;
             }
@@ -88,6 +89,22 @@ namespace SenacJam.UI.Standby
                     if (control is ButtonControl button && button.wasPressedThisFrame)
                         return true;
             }
+            return false;
+        }
+
+        private static bool HasAnyButtonHeld()
+        {
+            if (Keyboard.current != null && Keyboard.current.anyKey.isPressed)
+                return true;
+            if (Mouse.current != null &&
+                (Mouse.current.leftButton.isPressed ||
+                 Mouse.current.rightButton.isPressed ||
+                 Mouse.current.middleButton.isPressed))
+                return true;
+            if (Gamepad.current != null)
+                foreach (InputControl control in Gamepad.current.allControls)
+                    if (control is ButtonControl button && button.isPressed)
+                        return true;
             return false;
         }
 

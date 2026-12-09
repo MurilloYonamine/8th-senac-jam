@@ -94,6 +94,7 @@ namespace SenacJam.UI.Pause
 
         public void OpenCredits()
         {
+            _saveService?.MarkCreditsSeen();
             ShowScreen(creditsScreen);
         }
 

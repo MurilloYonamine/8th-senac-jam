@@ -25,6 +25,7 @@ namespace SenacJam.Gameplay.Robots
         [SerializeField] private UnityEvent onSeparated = new UnityEvent();
 
         public bool IsCombined => _session != null && _session.IsCombined;
+        public bool IsAnimating => _isAnimating;
         public float RemainingCombineTime => _session != null ? _session.RemainingTime : 0f;
 
         public event Action Combined;

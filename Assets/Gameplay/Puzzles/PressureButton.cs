@@ -20,6 +20,7 @@ namespace SenacJam.Gameplay.Puzzles
             new Dictionary<Collider, GameObject>();
         private Collider _trigger;
         private bool _isPressed;
+        private bool _restoring;
 
         public bool IsPressed => _isPressed;
         public int OccupantCount => _occupants.Count;
@@ -135,17 +136,36 @@ namespace SenacJam.Gameplay.Puzzles
             foreach (PuzzleDoor door in targets)
                 if (door != null) door.SetPressureSource(this, pressed);
 
+            if (_restoring)
+                return;
             if (pressed) onPressed?.Invoke();
             else onReleased?.Invoke();
         }
 
         public void RestorePressed()
         {
-            _isPressed = true;
-            PuzzleDoor[] targets = doors ?? System.Array.Empty<PuzzleDoor>();
-            foreach (PuzzleDoor door in targets)
-                if (door != null)
-                    door.SetPressureSource(this, true);
+            _restoring = true;
+            _trackedColliders.Clear();
+            _occupants.Clear();
+            if (_trigger == null)
+                _trigger = GetComponent<Collider>();
+            if (_trigger != null)
+            {
+                Bounds bounds = _trigger.bounds;
+                Collider[] colliders = Physics.OverlapBox(
+                    bounds.center, bounds.extents, _trigger.transform.rotation,
+                    ~0, QueryTriggerInteraction.Collide);
+                foreach (Collider collider in colliders)
+                {
+                    if (collider == null || collider == _trigger)
+                        continue;
+                    GameObject weight = ResolveWeight(collider);
+                    if (weight != null && HasWeightIdentity(weight))
+                        _trackedColliders[collider] = weight;
+                }
+            }
+            ReconcileOccupants();
+            _restoring = false;
         }
 
         private void OnDisable()

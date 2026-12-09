@@ -58,34 +58,36 @@ namespace SenacJam.Gameplay.Robots
 
         private void OnStateChanged(GameStateChangedEvent changed)
         {
-            ApplyState(changed.NewState, changed.NewState == GameState.Playing &&
-                changed.PreviousState != GameState.Playing);
+            ApplyState(changed.NewState, changed.NewState == GameState.WakingUp);
         }
 
         private void ApplyState(GameState state, bool animateWake)
         {
-            bool awake = state == GameState.Playing;
-            if (!awake)
+            if (state == GameState.Loading || state == GameState.Standby)
             {
                 _wakeTween?.Kill();
                 SetVisual(0f);
                 return;
             }
 
-            if (!animateWake)
+            if (state == GameState.WakingUp && animateWake)
+            {
+                SetVisual(0f);
+                float value = 0f;
+                _wakeTween?.Kill();
+                _wakeTween = DOTween.To(() => value, current =>
+                {
+                    value = current;
+                    SetVisual(value);
+                }, 1f, wakeDuration).SetEase(Ease.OutCubic).SetUpdate(true);
+                return;
+            }
+
+            if (state == GameState.Playing || state == GameState.Paused)
             {
                 SetVisual(1f);
                 return;
             }
-
-            SetVisual(0f);
-            float value = 0f;
-            _wakeTween?.Kill();
-            _wakeTween = DOTween.To(() => value, current =>
-            {
-                value = current;
-                SetVisual(value);
-            }, 1f, wakeDuration).SetEase(Ease.OutCubic).SetUpdate(true);
         }
 
         private void SetVisual(float intensity)

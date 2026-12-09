@@ -104,6 +104,11 @@ namespace SenacJam.Core.Bootstrap
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            _startupComplete = false;
+            _startupRoutineStarted = false;
+            _shuttingDown = false;
+            Time.timeScale = 1f;
+            _gameStateService?.RequestStateChange(GameState.Loading);
             ResolveSceneIntegrations();
             _worldPersistence?.Configure(_saveService, scene.name);
             BeginGameplayStartup();
@@ -155,6 +160,8 @@ namespace SenacJam.Core.Bootstrap
 
         private void OnApplicationQuitting()
         {
+            if (_saveService != null && !_saveService.IsBusy)
+                _saveService.SaveNow("application-quit");
             Shutdown();
         }
 
@@ -179,6 +186,9 @@ namespace SenacJam.Core.Bootstrap
             _standbyController = null;
             _eventBus = null;
             _initialized = false;
+            _startupComplete = false;
+            _startupRoutineStarted = false;
+            Time.timeScale = 1f;
         }
     }
 }

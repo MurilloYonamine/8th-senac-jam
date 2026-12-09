@@ -1,0 +1,164 @@
+/*
+ * Author: Murillo Gomes Yonamine
+ * Date: 08/12/2026
+ * Description: Aplica movimento relativo à câmera com bloqueio direcional temporário.
+ */
+using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.Gameplay.CameraSystem;
+using SenacJam.Gameplay.Magnetic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SenacJam.Gameplay.Robots
+{
+    [DisallowMultipleComponent]
+    public sealed class RobotMovement : MonoBehaviour
+    {
+        private const float DirectionEpsilon = 0.000001f;
+
+        [SerializeField] private InputActionAsset inputActions;
+        [SerializeField] private CameraRobotSlot slot;
+        [SerializeField, Min(0f)] private float moveSpeed = 3f;
+        [SerializeField] private bool showGizmos;
+
+        private InputAction _moveAction;
+        private bool _hasLockedBasis;
+        private bool _hasLiveBasis;
+        private Vector3 _lockedForward;
+        private Vector3 _lockedRight;
+        private Vector3 _liveForward;
+        private Vector3 _liveRight;
+        private Vector3 _lastMovement;
+        private ICameraService _cameraService;
+        private RobotMovement _parentMovement;
+        private MagneticInteractor _magneticInteractor;
+
+        private void Awake()
+        {
+            RefreshParentMovement();
+            _magneticInteractor = GetComponent<MagneticInteractor>();
+            ConfigureInputAction();
+        }
+
+        private void OnEnable()
+        {
+            _moveAction?.Enable();
+        }
+
+        private void OnDisable()
+        {
+            _moveAction?.Disable();
+            ResetDirectionLock();
+        }
+
+        private void OnTransformParentChanged()
+        {
+            RefreshParentMovement();
+            ResetDirectionLock();
+        }
+
+        private void OnTransformChildrenChanged()
+        {
+            ResetDirectionLock();
+        }
+
+        private void Update()
+        {
+            if (slot == CameraRobotSlot.V && _parentMovement != null)
+            {
+                ResetDirectionLock();
+                return;
+            }
+
+            if (_magneticInteractor != null && _magneticInteractor.IsInteracting)
+            {
+                ResetDirectionLock();
+                return;
+            }
+
+            _cameraService = ServiceLocator.TryGet(out ICameraService cameraService)
+                ? cameraService
+                : null;
+
+            _hasLiveBasis = _cameraService != null
+                && _cameraService.TryGetMovementBasis(slot, out _liveForward, out _liveRight);
+
+            Vector3 input = _moveAction != null ? _moveAction.ReadValue<Vector3>() : Vector3.zero;
+            Vector2 inputDirection = new Vector2(input.x, input.y + input.z);
+            if (Time.deltaTime <= 0f || inputDirection.sqrMagnitude <= Mathf.Epsilon)
+            {
+                ResetDirectionLock();
+                return;
+            }
+
+            if (!_hasLockedBasis)
+            {
+                if (!_hasLiveBasis)
+                    return;
+
+                _lockedForward = _liveForward;
+                _lockedRight = _liveRight;
+                _hasLockedBasis = true;
+            }
+
+            Vector3 movement = _lockedRight * inputDirection.x + _lockedForward * inputDirection.y;
+            _lastMovement = Vector3.ClampMagnitude(movement, 1f);
+            transform.position += _lastMovement * moveSpeed * Time.deltaTime;
+        }
+
+        private void RefreshParentMovement()
+        {
+            _parentMovement = transform.parent != null ? transform.parent.GetComponent<RobotMovement>() : null;
+        }
+
+        private void ConfigureInputAction()
+        {
+            if (inputActions == null) return;
+
+            string actionName = slot == CameraRobotSlot.A ? "MoveA" : "MoveV";
+            _moveAction = inputActions.FindActionMap("Player", true).FindAction(actionName, true);
+        }
+
+        private void ResetDirectionLock()
+        {
+            _hasLockedBasis = false;
+            _lockedForward = Vector3.zero;
+            _lockedRight = Vector3.zero;
+            _lastMovement = Vector3.zero;
+        }
+
+        private void OnDrawGizmos()
+        {
+            if (!showGizmos) return;
+
+            Vector3 origin = transform.position;
+            bool cameraChanged = _hasLockedBasis && _hasLiveBasis
+                && (Vector3.Dot(_lockedForward, _liveForward) < 0.999f
+                    || Vector3.Dot(_lockedRight, _liveRight) < 0.999f);
+
+            Gizmos.color = cameraChanged ? Color.magenta : Color.cyan;
+            DrawDirection(origin, _hasLockedBasis ? _lockedForward : _liveForward);
+            Gizmos.color = cameraChanged ? Color.magenta : Color.yellow;
+            DrawDirection(origin, _hasLockedBasis ? _lockedRight : _liveRight);
+            Gizmos.color = Color.green;
+            DrawDirection(origin, _lastMovement);
+
+            if (cameraChanged)
+            {
+                Gizmos.color = Color.gray;
+                DrawDirection(origin, _liveForward);
+                DrawDirection(origin, _liveRight);
+            }
+        }
+
+        private static void DrawDirection(Vector3 origin, Vector3 direction)
+        {
+            if (direction.sqrMagnitude <= DirectionEpsilon)
+                return;
+
+            Vector3 end = origin + direction.normalized;
+            Gizmos.DrawLine(origin, end);
+            Gizmos.DrawSphere(end, 0.05f);
+        }
+    }
+}

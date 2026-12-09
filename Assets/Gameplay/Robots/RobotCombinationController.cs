@@ -176,7 +176,6 @@ namespace SenacJam.Gameplay.Robots
             {
                 _isAnimating = false;
                 AnimationStateChanged?.Invoke(false);
-                CompleteSeparation();
             }
         }
 

@@ -26,6 +26,7 @@ namespace SenacJam.Core.Bootstrap
         private SaveService _saveService;
         private IWorldPersistenceCoordinator _worldPersistence;
         private IStandbyController _standbyController;
+        private StartupFadeOverlay _startupFade;
         private bool _initialized;
         private bool _startupComplete;
         private bool _startupRoutineStarted;
@@ -52,6 +53,7 @@ namespace SenacJam.Core.Bootstrap
             if (_instance != null) return;
 
             var bootstrapObject = new GameObject(nameof(GameBootstrapper));
+            StartupFadeOverlay.Create();
             bootstrapObject.AddComponent<GameBootstrapper>();
         }
 
@@ -65,6 +67,7 @@ namespace SenacJam.Core.Bootstrap
 
             _instance = this;
             DontDestroyOnLoad(gameObject);
+            EnsureStartupFade();
 
             try
             {
@@ -108,6 +111,7 @@ namespace SenacJam.Core.Bootstrap
             _startupRoutineStarted = false;
             _shuttingDown = false;
             Time.timeScale = 0f;
+            EnsureStartupFade();
             _gameStateService?.RequestStateChange(GameState.Loading);
             ResolveSceneIntegrations();
             _worldPersistence?.Configure(_saveService, scene.name);
@@ -123,6 +127,7 @@ namespace SenacJam.Core.Bootstrap
         {
             if (_startupComplete || !_initialized || _startupRoutineStarted) return;
 
+            EnsureStartupFade();
             ResolveSceneIntegrations();
             _startupRoutineStarted = true;
             StartCoroutine(EnterGameplayAfterSceneStart());
@@ -156,6 +161,17 @@ namespace SenacJam.Core.Bootstrap
             yield return null;
             _standbyController?.Begin();
             _startupComplete = true;
+            _startupFade?.FadeOut();
+        }
+
+        private void EnsureStartupFade()
+        {
+            _startupFade = StartupFadeOverlay.Instance;
+            if (_startupFade == null)
+                _startupFade = FindFirstObjectByType<StartupFadeOverlay>(
+                    FindObjectsInactive.Include);
+            if (_startupFade == null)
+                _startupFade = StartupFadeOverlay.Create();
         }
 
         private void OnApplicationQuitting()

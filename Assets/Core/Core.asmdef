@@ -2,7 +2,8 @@
     "name": "SenacJam.Core",
     "rootNamespace": "SenacJam.Core",
     "references": [
-        "GUID:75469ad4d38634e559750d17036d5f7c"
+        "GUID:75469ad4d38634e559750d17036d5f7c",
+        "GUID:5d6c9375640a5d346b980ba1f36a9766"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -34,6 +34,7 @@ namespace SenacJam.UI.Pause
         private ISceneService _sceneService;
         private InputAction _activePauseAction;
         private bool _enabledPauseAction;
+        private bool _isStartingNewGame;
         private GameObject _currentScreen;
 
         private void Awake()
@@ -127,6 +128,11 @@ namespace SenacJam.UI.Pause
 
         public async void ConfirmNewGame()
         {
+            if (_isStartingNewGame)
+                return;
+
+            _isStartingNewGame = true;
+            SetScreenButtons(newGameScreen, false);
             SetMenuButtons(false);
             if (ServiceLocator.TryGet(out IGameStateService gameState))
                 gameState.RequestStateChange(GameState.Loading);
@@ -134,15 +140,29 @@ namespace SenacJam.UI.Pause
             if (!ServiceLocator.TryGet(out _saveService) || !_saveService.DeleteProgress())
             {
                 Time.timeScale = 1f;
+                _isStartingNewGame = false;
+                SetScreenButtons(newGameScreen, true);
                 SetMenuButtons(true);
                 return;
             }
 
             HideScreen();
             if (!ServiceLocator.TryGet(out _sceneService))
+            {
+                _isStartingNewGame = false;
                 return;
+            }
 
-            await _sceneService.LoadAsync(_sceneService.ActiveScene.name);
+            try
+            {
+                await _sceneService.LoadAsync(_sceneService.ActiveScene.name);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                Time.timeScale = 1f;
+                _isStartingNewGame = false;
+            }
         }
 
         public void Exit()
@@ -184,7 +204,9 @@ namespace SenacJam.UI.Pause
                 else
                     continue;
 
-                if (buttonName != "BACK")
+                if (buttonName != "BACK" &&
+                    buttonName != "CONFIRM" &&
+                    buttonName != "CANCEL")
                     _menuButtons.Add(button);
             }
         }
@@ -233,6 +255,7 @@ namespace SenacJam.UI.Pause
                     group.blocksRaycasts = true;
                 }
             }
+            SetScreenButtons(screen, true);
             SelectFirstButton(screen);
         }
 
@@ -244,7 +267,11 @@ namespace SenacJam.UI.Pause
                 _currentScreen = null;
                 PauseScreenAnimator screenAnimator = screen.GetComponent<PauseScreenAnimator>();
                 if (screenAnimator != null)
-                    screenAnimator.Close(() => screen.SetActive(false));
+                    screenAnimator.Close(() =>
+                    {
+                        SetScreenButtons(screen, false);
+                        screen.SetActive(false);
+                    });
                 else
                 {
                     CanvasGroup group = screen.GetComponent<CanvasGroup>();
@@ -256,10 +283,31 @@ namespace SenacJam.UI.Pause
                     }
                     group.interactable = false;
                     group.blocksRaycasts = false;
+                    SetScreenButtons(screen, false);
                     screen.SetActive(false);
                 }
             }
             SetMenuButtons(true);
+        }
+
+        private static void SetScreenButtons(GameObject screen, bool value)
+        {
+            if (screen == null)
+                return;
+
+            Button[] buttons = screen.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button button = buttons[i];
+                button.interactable = value;
+                CanvasGroup group = button.GetComponent<CanvasGroup>();
+                if (group != null)
+                {
+                    group.alpha = value ? 1f : 0f;
+                    group.interactable = value;
+                    group.blocksRaycasts = value;
+                }
+            }
         }
 
         private void SetMenuButtons(bool value)

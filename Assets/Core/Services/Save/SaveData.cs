@@ -27,6 +27,7 @@ namespace SenacJam.Core.Services.Save
         public List<CargoSaveState> magneticCargo = new List<CargoSaveState>();
         public bool objectiveCompleted;
         public bool finalButtonsActivated;
+        public OpeningSequenceSaveState openingSequence = new OpeningSequenceSaveState();
 
         public static SaveData CreateInitial(string sceneId)
         {
@@ -36,6 +37,15 @@ namespace SenacJam.Core.Services.Save
                 lastSavedAtUtc = DateTime.UtcNow.ToString("O")
             };
         }
+    }
+
+    [Serializable]
+    public sealed class OpeningSequenceSaveState
+    {
+        public string sequenceId;
+        public int currentStageIndex;
+        public List<string> completedStageIds = new List<string>();
+        public bool isCompleted;
     }
 
     [Serializable]

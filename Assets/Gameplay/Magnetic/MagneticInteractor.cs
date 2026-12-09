@@ -37,6 +37,7 @@ namespace SenacJam.Gameplay.Magnetic
         public bool IsInteracting => _activeTarget != null;
 
         public event Action<MagneticInteractionTarget> InteractionSucceeded;
+        public event Action<MagneticInteractor, MagneticInteractionTarget> InteractionSucceededWith;
         public event Action<MagneticInteractionTarget> InteractionEnded;
 
         private InputAction _interactionAction;
@@ -151,6 +152,7 @@ namespace SenacJam.Gameplay.Magnetic
                 _activeTarget = target;
             // TODO PEDRO: Coloca o audio aqui — feedback magnético A, V ou AV ao iniciar.
             InteractionSucceeded?.Invoke(target);
+            InteractionSucceededWith?.Invoke(this, target);
             if (isInstantInteraction)
                 InteractionEnded?.Invoke(target);
             return true;

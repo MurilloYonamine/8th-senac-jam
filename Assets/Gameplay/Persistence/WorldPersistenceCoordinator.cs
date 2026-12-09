@@ -9,6 +9,7 @@ using SenacJam.Core.Services.ServiceLocator;
 using SenacJam.Core.Services.Save;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Gameplay.Magnetic;
+using SenacJam.Gameplay.OpeningSequence;
 using SenacJam.Gameplay.Puzzles;
 using SenacJam.Gameplay.Robots;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace SenacJam.Gameplay.Persistence
         private PressureButton[] _pressureButtons = Array.Empty<PressureButton>();
         private MagneticInteractor[] _interactors = Array.Empty<MagneticInteractor>();
         private RobotEscapeExit[] _escapeExits = Array.Empty<RobotEscapeExit>();
+        private OpeningSequenceController _openingSequence;
         private float _nextAutosave;
         private float _nextRetry;
         private Vector3 _lastA;
@@ -48,6 +50,7 @@ namespace SenacJam.Gameplay.Persistence
             _robotA = null;
             _robotV = null;
             _combination = FindFirstObjectByType<RobotCombinationController>();
+            _openingSequence = FindFirstObjectByType<OpeningSequenceController>();
             _lastSuccessfulSnapshot = null;
             _nextRetry = 0f;
 
@@ -162,6 +165,9 @@ namespace SenacJam.Gameplay.Persistence
                 return null;
 
             SaveData data = SaveData.CreateInitial(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            data.openingSequence = _openingSequence != null
+                ? _openingSequence.CaptureProgress()
+                : new OpeningSequenceSaveState();
             if (!CaptureRobot(_robotA, data.robotA, "robot-a", enforceSafety) ||
                 !CaptureRobot(_robotV, data.robotV, "robot-v", enforceSafety))
                 return null;
@@ -227,6 +233,7 @@ namespace SenacJam.Gameplay.Persistence
         private void Restore(SaveData data)
         {
             SaveData rollback = !_restoringFallback ? CaptureWorld(false) : null;
+            _openingSequence?.RestoreProgress(data.openingSequence);
             foreach (RobotPartCollectible part in _parts)
                 if (part != null && data.collectedPartIds.Contains(part.PartId))
                     part.RestoreCollected();

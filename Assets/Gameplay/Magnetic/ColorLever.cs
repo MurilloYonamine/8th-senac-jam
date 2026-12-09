@@ -28,6 +28,7 @@ namespace SenacJam.Gameplay.Magnetic
 
         public bool IsActivated => _activated;
         public event System.Action Activated;
+        public event System.Action<ColorLever> ActivatedWith;
 
         /// <summary>
         /// Restaura o estado sem emitir eventos, áudio ou autosave.
@@ -88,6 +89,7 @@ namespace SenacJam.Gameplay.Magnetic
                 audioSource.PlayOneShot(activationClip);
             onActivated.Invoke();
             Activated?.Invoke();
+            ActivatedWith?.Invoke(this);
         }
 
         private IEnumerator AnimateHandle()

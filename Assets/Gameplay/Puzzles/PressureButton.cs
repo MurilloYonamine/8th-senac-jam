@@ -12,6 +12,7 @@ namespace SenacJam.Gameplay.Puzzles
     public sealed class PressureButton : MonoBehaviour
     {
         [SerializeField] private MagneticColor requiredColor = MagneticColor.Blue;
+        [SerializeField] private GameObject requiredOccupant;
         [SerializeField] private PuzzleDoor[] doors;
         [SerializeField] private UnityEvent onPressed;
         [SerializeField] private UnityEvent onReleased;
@@ -88,6 +89,8 @@ namespace SenacJam.Gameplay.Puzzles
 
         private bool Accepts(GameObject weight)
         {
+            if (requiredOccupant != null && weight != requiredOccupant)
+                return false;
             PressureButtonWeight markedWeight = weight.GetComponentInChildren<PressureButtonWeight>();
             if (markedWeight != null)
                 return markedWeight.isActiveAndEnabled &&
@@ -160,6 +163,7 @@ namespace SenacJam.Gameplay.Puzzles
         public void RestorePressed()
         {
             _restoring = true;
+            _isPressed = false;
             _trackedColliders.Clear();
             _occupants.Clear();
             if (_trigger == null)
@@ -168,7 +172,7 @@ namespace SenacJam.Gameplay.Puzzles
             {
                 Bounds bounds = _trigger.bounds;
                 Collider[] colliders = Physics.OverlapBox(
-                    bounds.center, bounds.extents, _trigger.transform.rotation,
+                    bounds.center, bounds.extents, Quaternion.identity,
                     ~0, QueryTriggerInteraction.Collide);
                 foreach (Collider collider in colliders)
                 {

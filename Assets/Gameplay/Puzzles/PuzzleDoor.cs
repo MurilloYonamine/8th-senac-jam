@@ -32,6 +32,7 @@ namespace SenacJam.Gameplay.Puzzles
         private bool _isOpen;
         private bool _isPermanent;
         private bool _hasClosedLocalPosition;
+        private bool _restoring;
 
         public bool IsOpen => _isOpen;
         public bool IsPermanent => _isPermanent;
@@ -48,6 +49,7 @@ namespace SenacJam.Gameplay.Puzzles
         /// </summary>
         public void ResetForRestore()
         {
+            _restoring = true;
             _isPermanent = false;
             _pressureSources.Clear();
             CancelClose();
@@ -61,6 +63,8 @@ namespace SenacJam.Gameplay.Puzzles
             CancelClose();
             SetOpen(true);
         }
+
+        public void FinishRestore() => _restoring = false;
 
         /// <summary>Opens this door until the scene/object is reset.</summary>
         public void OpenPermanently()
@@ -152,6 +156,12 @@ namespace SenacJam.Gameplay.Puzzles
             if (animator != null && !string.IsNullOrEmpty(animatorOpenParameter))
                 animator.SetBool(animatorOpenParameter, open);
 
+            if (_restoring)
+            {
+                _movementTween?.Kill();
+                transform.localPosition = _closedLocalPosition + (open ? Vector3.up * verticalOpenDistance : Vector3.zero);
+                return;
+            }
             AnimateVertically(open);
             if (!changed)
                 return;

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -25,8 +24,8 @@ namespace SenacJam.Gameplay.Robots
 
         private bool _windowOpen;
         private bool _complete;
-        private readonly HashSet<Collider> _robotAColliders = new HashSet<Collider>();
-        private readonly HashSet<Collider> _robotVColliders = new HashSet<Collider>();
+        private bool _robotACrossed;
+        private bool _robotVCrossed;
         private float _deadline;
 
         /// <summary>
@@ -40,8 +39,8 @@ namespace SenacJam.Gameplay.Robots
                 return;
 
             _deadline = Time.time + doorOpenDuration;
-            _robotAColliders.Clear();
-            _robotVColliders.Clear();
+            _robotACrossed = false;
+            _robotVCrossed = false;
             _windowOpen = true;
         }
 
@@ -60,12 +59,12 @@ namespace SenacJam.Gameplay.Robots
             Transform entrant = other.attachedRigidbody != null
                 ? other.attachedRigidbody.transform
                 : other.transform;
-            if (BelongsTo(entrant, robotA))
-                _robotAColliders.Add(other);
             if (BelongsTo(entrant, robotV))
-                _robotVColliders.Add(other);
+                _robotVCrossed = true;
+            else if (BelongsTo(entrant, robotA))
+                _robotACrossed = true;
 
-            if (_robotAColliders.Count > 0 && _robotVColliders.Count > 0)
+            if (_robotACrossed && _robotVCrossed)
             {
                 _complete = true;
                 _windowOpen = false;
@@ -77,16 +76,6 @@ namespace SenacJam.Gameplay.Robots
             }
         }
 
-        private void OnTriggerExit(Collider other)
-        {
-            ExpireWindowIfNeeded();
-            if (other == null)
-                return;
-
-            _robotAColliders.Remove(other);
-            _robotVColliders.Remove(other);
-        }
-
         public void RestartLevel()
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
@@ -96,8 +85,6 @@ namespace SenacJam.Gameplay.Robots
         {
             _complete = true;
             _windowOpen = false;
-            _robotAColliders.Clear();
-            _robotVColliders.Clear();
         }
 
         private void ExpireWindowIfNeeded()
@@ -106,8 +93,6 @@ namespace SenacJam.Gameplay.Robots
                 return;
 
             _windowOpen = false;
-            _robotAColliders.Clear();
-            _robotVColliders.Clear();
             progress?.AllowFinalDoorRetry();
         }
 

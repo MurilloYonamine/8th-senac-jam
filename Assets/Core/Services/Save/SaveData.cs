@@ -45,6 +45,9 @@ namespace SenacJam.Core.Services.Save
         public string sequenceId;
         public int currentStageIndex;
         public List<string> completedStageIds = new List<string>();
+        public List<string> satisfiedConditions = new List<string>();
+        public float distanceA;
+        public float distanceV;
         public bool isCompleted;
     }
 
@@ -64,6 +67,7 @@ namespace SenacJam.Core.Services.Save
         public Vector3Data position;
         public QuaternionData rotation;
         public string socketId;
+        public int routeIndex;
         public bool accepted;
         public bool valid;
     }

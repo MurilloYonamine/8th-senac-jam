@@ -2,6 +2,7 @@
  * Description: Transporte físico opcional para caixas e peças magnéticas.
  */
 using System;
+using SenacJam.Gameplay.Puzzles;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -17,6 +18,11 @@ namespace SenacJam.Gameplay.Magnetic
         [SerializeField, Min(0.1f)] private float maxSpeed = 3f;
         [SerializeField, Min(0.1f)] private float maxAcceleration = 24f;
         [SerializeField] private Transform plannedDestination;
+        [Tooltip("Percurso automático em ordem. A carga para em cada socket até a próxima ativação.")]
+        [SerializeField] private Transform[] route = Array.Empty<Transform>();
+        [Tooltip("Se ativado, a caixa percorre a rota sozinha. Desativado, o jogador a guia com o analógico.")]
+        [SerializeField] private bool followRouteAutomatically;
+        [SerializeField] private PuzzleDoor departureDoor;
         [SerializeField, Min(0f)] private float destinationTolerance = 0.2f;
 
         [Header("Feedback")]
@@ -24,12 +30,29 @@ namespace SenacJam.Gameplay.Magnetic
 
         public Rigidbody Body => _body;
         public bool IsAccepted { get; private set; }
-        public Transform PlannedDestination => plannedDestination;
+        public bool HasRoute => route != null && route.Length > 0;
+        public bool FollowsRouteAutomatically => HasRoute && followRouteAutomatically;
+        public int RouteIndex { get; private set; }
+        public Transform PlannedDestination => HasRoute ? route[RouteIndex] : plannedDestination;
+        public bool CanStartRoute
+        {
+            get
+            {
+                if (_isMagneticallyControlled)
+                    return false;
+                if (!IsAccepted)
+                    return RouteIndex > 0 || departureDoor == null || departureDoor.IsOpen;
+
+                return RouteIndex + 1 < route.Length &&
+                    PlannedDestination.GetComponentInParent<MagneticSocket>().CanRelease;
+            }
+        }
         public event Action<MagneticCargo> Accepted;
 
-        public void RestoreState(Vector3 position, Quaternion rotation, bool accepted, Transform socketPoint = null)
+        public void RestoreState(Vector3 position, Quaternion rotation, bool accepted, Transform socketPoint = null, int routeIndex = 0)
         {
             EndMagnetControl();
+            RouteIndex = HasRoute ? Mathf.Clamp(routeIndex, 0, route.Length - 1) : 0;
             if (accepted)
             {
                 _body.constraints = RigidbodyConstraints.FreezeAll;
@@ -57,6 +80,7 @@ namespace SenacJam.Gameplay.Magnetic
         private void Awake()
         {
             _body = GetComponent<Rigidbody>();
+            _constraintsBeforeAcceptance = _body.constraints;
             _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             _body.interpolation = RigidbodyInterpolation.Interpolate;
         }
@@ -66,6 +90,16 @@ namespace SenacJam.Gameplay.Magnetic
             if (!_isMagneticallyControlled || IsAccepted || _body.isKinematic)
                 return;
 
+            if (FollowsRouteAutomatically)
+            {
+                Transform point = PlannedDestination;
+                Vector3 delta = point.position - _body.position;
+                delta.y = 0f;
+                if (delta.magnitude <= destinationTolerance && point.GetComponentInParent<MagneticSocket>() == null && RouteIndex + 1 < route.Length)
+                    RouteIndex++;
+                _desiredVelocity = Vector3.ClampMagnitude(delta / Time.fixedDeltaTime, maxSpeed);
+                _desiredVelocity.y = _body.linearVelocity.y;
+            }
             Vector3 velocityDelta = _desiredVelocity - _body.linearVelocity;
             Vector3 acceleration = Vector3.ClampMagnitude(
                 velocityDelta / Mathf.Max(Time.fixedDeltaTime, 0.0001f),
@@ -75,8 +109,18 @@ namespace SenacJam.Gameplay.Magnetic
 
         public void BeginMagnetControl()
         {
+            if (HasRoute && IsAccepted && RouteIndex + 1 < route.Length)
+            {
+                ResetDestination();
+                RouteIndex++;
+            }
             if (IsAccepted)
                 return;
+
+            // No controle manual só os encaixes importam; o jogador escolhe o caminho.
+            if (HasRoute && !followRouteAutomatically)
+                while (RouteIndex + 1 < route.Length && route[RouteIndex].GetComponentInParent<MagneticSocket>() == null)
+                    RouteIndex++;
 
             // TODO PEDRO: Coloca o audio aqui — ferro sendo arrastado, com variações.
             _isMagneticallyControlled = true;
@@ -115,7 +159,7 @@ namespace SenacJam.Gameplay.Magnetic
                 !MagneticColorRules.CanInteract(target.RequiredColor, acceptedColor))
                 return false;
 
-            if (plannedDestination != null && plannedDestination != destination)
+            if (PlannedDestination != null && PlannedDestination != destination)
                 return false;
             if (Vector3.Distance(transform.position, destination.position) > destinationTolerance)
                 return false;

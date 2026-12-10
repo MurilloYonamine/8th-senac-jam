@@ -61,6 +61,10 @@ namespace SenacJam.Gameplay.Robots
             RefreshParentMovement();
             _magneticInteractor = GetComponent<MagneticInteractor>();
             _body = GetComponent<Rigidbody>();
+            // O movimento é aplicado por MovePosition; detecção discreta pode
+            // atravessar os colliders finos das paredes em passos consecutivos.
+            _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            _body.interpolation = RigidbodyInterpolation.Interpolate;
             _lastObservedBodyPosition = _body.position;
             _hasObservedBodyPosition = true;
             ResolveAnimator();
@@ -180,11 +184,14 @@ namespace SenacJam.Gameplay.Robots
             SetAnimationSpeed(actualSpeed);
 
             if (_pendingMovement.sqrMagnitude <= Mathf.Epsilon)
+            {
+                _body.linearVelocity = new Vector3(0f, _body.linearVelocity.y, 0f);
                 return;
+            }
 
-            Vector3 displacement = _pendingMovement * moveSpeed * Time.fixedDeltaTime;
+            Vector3 velocity = _pendingMovement * moveSpeed;
             // TODO PEDRO: Coloca o audio aqui — passos A, V e AV, sincronizados com o movimento.
-            _body.MovePosition(_body.position + displacement);
+            _body.linearVelocity = new Vector3(velocity.x, _body.linearVelocity.y, velocity.z);
         }
 
         private void RotateTowardsMovement(Vector3 actualDisplacement)

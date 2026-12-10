@@ -3,6 +3,7 @@
  */
 using System;
 using SenacJam.Core.Services.Save;
+using SenacJam.Gameplay.Puzzles;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -17,6 +18,7 @@ namespace SenacJam.Gameplay.Magnetic
     {
         [SerializeField] private MagneticColor acceptedColor = MagneticColor.Red;
         [SerializeField] private Transform snapPoint;
+        [SerializeField] private PuzzleDoor[] doorsRequiredForRelease = Array.Empty<PuzzleDoor>();
 
         [Header("Integração")]
         [SerializeField] private MagneticCargoSocketEvent onCargoAccepted =
@@ -25,6 +27,7 @@ namespace SenacJam.Gameplay.Magnetic
         public event Action<MagneticCargo> CargoAccepted;
         public MagneticColor AcceptedColor => acceptedColor;
         public Transform SnapPoint => snapPoint != null ? snapPoint : transform;
+        public bool CanRelease => Array.TrueForAll(doorsRequiredForRelease, door => door != null && door.IsOpen);
 
         public string PersistentId
         {

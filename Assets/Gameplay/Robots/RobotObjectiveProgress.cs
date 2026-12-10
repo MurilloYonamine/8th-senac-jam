@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using SenacJam.Gameplay.Puzzles;
 
 namespace SenacJam.Gameplay.Robots
 {
@@ -13,6 +14,7 @@ namespace SenacJam.Gameplay.Robots
 
         [SerializeField, Min(1)] private int requiredParts = 1;
         [SerializeField, Min(0.01f)] private float finalDoorDurationSeconds = 10f;
+        [SerializeField] private PressureButton[] finalButtons = Array.Empty<PressureButton>();
         [SerializeField] private UnityEvent<int, int> onProgressChanged = new UnityEvent<int, int>();
         [SerializeField] private UnityEvent onObjectiveCompleted = new UnityEvent();
         [SerializeField] private DurationEvent onOpenFinalDoor = new DurationEvent();
@@ -31,6 +33,12 @@ namespace SenacJam.Gameplay.Robots
         public event Action<int, int> ProgressChanged;
         public event Action ObjectiveCompleted;
         public event Action FinalDoorRequested;
+
+        private void Update()
+        {
+            if (finalButtons.Length > 0)
+                SetFinalButtonsActivated(Array.TrueForAll(finalButtons, button => button != null && button.IsPressed));
+        }
 
         public bool CollectPart(string partId)
         {

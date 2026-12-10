@@ -16,6 +16,8 @@ namespace SenacJam.UI.EnvironmentalText
         [SerializeField] private EnvironmentalTextStyle style;
         [SerializeField] private string roleText;
         [SerializeField] private string nameText;
+        [SerializeField] private bool useColorOverride;
+        [SerializeField] private Color creditColor = Color.white;
 
         public EnvironmentalTextAnimator Animator { get; private set; }
 
@@ -61,7 +63,7 @@ namespace SenacJam.UI.EnvironmentalText
                 role.text = roleText;
                 if (style != null)
                 {
-                    role.color = style.Color;
+                    role.color = useColorOverride ? creditColor : style.Color;
                     role.fontSize = style.RoleSize;
                     role.characterSpacing = style.CharacterSpacing;
                 }
@@ -71,7 +73,7 @@ namespace SenacJam.UI.EnvironmentalText
                 name.text = nameText;
                 if (style != null)
                 {
-                    name.color = style.Color;
+                    name.color = useColorOverride ? creditColor : style.Color;
                     name.fontSize = style.NameSize;
                     name.characterSpacing = style.CharacterSpacing;
                 }

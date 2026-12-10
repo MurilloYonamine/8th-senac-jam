@@ -39,12 +39,6 @@ namespace SenacJam.UI.EnvironmentalText
             HideImmediate();
         }
 
-        private void Start()
-        {
-            // Também cobre instâncias da cena com overrides de prefab.
-            HideImmediate();
-        }
-
         private void OnDestroy()
         {
             _transition?.Kill();

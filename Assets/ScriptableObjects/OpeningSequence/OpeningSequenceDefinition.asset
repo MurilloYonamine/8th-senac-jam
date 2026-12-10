@@ -16,7 +16,7 @@ MonoBehaviour:
   stages:
   - id: presentation
     internalName: Apresentacao
-    tutorialText: APRESENTACAO
+    tutorialText: "Um robô controla o vermelho.\nO outro controla o azul.\nJuntos, controlam o roxo."
     tutorialCommand: 
     creditRole: UMA PRODUCAO
     creditName: 8TH SENAC JAM
@@ -25,8 +25,8 @@ MonoBehaviour:
       targetId: 
       regionRequirement: 0
       requiredDistance: 0
-    minimumPresentationTime: 3
-    waitForMinimumPresentation: 0
+    minimumPresentationTime: 6
+    waitForMinimumPresentation: 1
   - id: move-a
     internalName: Movimentacao de A
     tutorialText: MOVER A
@@ -61,7 +61,7 @@ MonoBehaviour:
     creditName: PEDRO HENRIQUE SANTOS TEIXEIRA
     condition:
       type: 5
-      targetId: tutorial-cargo-blue
+      targetId: a848833aebeb48f0a75624e2bae72c61
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -74,7 +74,7 @@ MonoBehaviour:
     creditName: ANTONIO HENRIQUE TADDEO CONFUORTO
     condition:
       type: 6
-      targetId: tutorial-cargo-red
+      targetId: e1ee106999154e7e8a5ada728a952ed5
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -87,7 +87,7 @@ MonoBehaviour:
     creditName: CAIXA AZUL
     condition:
       type: 9
-      targetId: tutorial-socket-blue
+      targetId: fd4433a4124443cab2332d7dfaed8dd8
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -100,7 +100,7 @@ MonoBehaviour:
     creditName: CAIXA VERMELHA
     condition:
       type: 9
-      targetId: tutorial-socket-red
+      targetId: ddbbeb9c07f34854a5dddc4073be5b17
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -113,7 +113,7 @@ MonoBehaviour:
     creditName: PORTAO FIM TUTORIAL
     condition:
       type: 10
-      targetId: tutorial-gate
+      targetId: c661646399b248db853320c6d9804e44
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
@@ -123,11 +123,11 @@ MonoBehaviour:
     tutorialText: 
     tutorialCommand: 
     creditRole: APRESENTA
-    creditName: TITULO DO JOGO
+    creditName: METADINHA
     condition:
       type: 1
       targetId: opening-title
-      regionRequirement: 3
+      regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
-    waitForMinimumPresentation: 0
+    waitForMinimumPresentation: 1

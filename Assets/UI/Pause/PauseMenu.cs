@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using FMODUnity;
 
 namespace SenacJam.UI.Pause
 {
@@ -26,6 +27,10 @@ namespace SenacJam.UI.Pause
         [SerializeField] private GameObject newGameScreen;
         [SerializeField] private Button newGameConfirmButton;
         [SerializeField] private Button newGameCancelButton;
+
+        [Header("Eventos FMOD")]
+        [SerializeField] private EventReference uiPausaEvent;
+        [SerializeField] private EventReference uiDespausaEvent;
 
         private readonly List<Button> _menuButtons = new List<Button>();
         private IPauseService _pauseService;
@@ -85,7 +90,9 @@ namespace SenacJam.UI.Pause
             if (_pauseService.IsPaused) Resume();
             else
             {
-                // TODO PEDRO: Coloca o audio aqui — jogo pausado, feedback robótico.
+                if (!uiPausaEvent.IsNull)
+                    RuntimeManager.PlayOneShot(uiPausaEvent);
+                _pauseService.Pause();
                 _pauseService.Pause();
             }
         }
@@ -94,7 +101,7 @@ namespace SenacJam.UI.Pause
         {
             HideScreen();
             if (!TryResolvePauseService() || !_pauseService.IsPaused) return;
-            // TODO PEDRO: Coloca o audio aqui — jogo despausado, feedback robótico.
+            RuntimeManager.PlayOneShot(uiDespausaEvent);
             animator?.Close(ResumeAfterClose);
             if (animator == null) _pauseService.Resume();
         }

@@ -1503,18 +1503,18 @@ MonoBehaviour:
   tutorialGate: {fileID: 2071766916}
   tutorialMusicEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -517923153
+      Data2: 1266699532
+      Data3: -2001304696
+      Data4: -755021316
+    Path: "event:/M\xDASICA/AV_tutorial_loop"
   gameplayMusicEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -77804845
+      Data2: 1116698860
+      Data3: -1614395206
+      Data4: -1359259228
+    Path: "event:/M\xDASICA/AV_gameplay_loop"
   playOnGameStart: 1
   repeatTutorialUntilCompleted: 1
   pauseMusicWithGame: 1
@@ -10842,6 +10842,46 @@ PrefabInstance:
     - target: {fileID: 53417792000746019, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Path
+      value: event:/UI_pause
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Path
+      value: event:/UI_despause
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data1
+      value: 903030710
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data2
+      value: 1108860843
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data3
+      value: -2031155284
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data4
+      value: 1974544285
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data1
+      value: -1961449558
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data2
+      value: 1226796245
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data3
+      value: -491894133
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data4
+      value: 1364166032
       objectReference: {fileID: 0}
     - target: {fileID: 929493691933865784, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y

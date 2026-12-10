@@ -10798,6 +10798,10 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1350894561753679596, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: environmentBusPath
+      value: bus:/Environment
+      objectReference: {fileID: 0}
     - target: {fileID: 1456855497546788085, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

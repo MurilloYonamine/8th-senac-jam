@@ -19,7 +19,7 @@ namespace SenacJam.UI.Pause
         [SerializeField] private string masterBusPath = "bus:/";
         [SerializeField] private string musicBusPath = "bus:/Music";
         [SerializeField] private string sfxBusPath = "bus:/SFX";
-        [SerializeField] private string environmentBusPath = "";
+        [SerializeField] private string environmentBusPath = "bus:/Environment";
 
         [Header("Sliders da UI")]
         [SerializeField] private Slider masterSlider;

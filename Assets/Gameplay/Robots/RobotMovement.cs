@@ -53,6 +53,7 @@ namespace SenacJam.Gameplay.Robots
 
         public CameraRobotSlot Slot => slot;
         public Rigidbody Body => _body;
+        public Transform RotationTarget => rotationTarget != null ? rotationTarget : transform;
         public event Action<float> MovementApplied;
 
         private void Awake()

@@ -24,6 +24,10 @@ namespace SenacJam.Gameplay.Magnetic
         [Header("Integração")]
         [SerializeField] private MagneticInteractor interactor;
         [SerializeField] private Transform source;
+        [SerializeField, Tooltip("Deslocamento vertical da origem de todos os efeitos magnéticos.")]
+        private float sourceHeightOffset;
+        [SerializeField, Tooltip("Deslocamento vertical do destino do raio e dos efeitos no alvo.")]
+        private float targetHeightOffset;
 
         [Header("Campo magnético")]
         [SerializeField, Range(4, 6)] private int fieldLineCount = 5;
@@ -195,7 +199,8 @@ namespace SenacJam.Gameplay.Magnetic
             }
 
             UpdateRing(_availabilityRing, _availabilityRingPoints,
-                _availableTarget.transform.position, 0.65f, 0.8f, 0f);
+                GetEffectPosition(_availableTarget.transform, targetHeightOffset),
+                0.65f, 0.8f, 0f);
         }
 
         private void UpdateField()
@@ -208,8 +213,8 @@ namespace SenacJam.Gameplay.Magnetic
                 return;
             }
 
-            Vector3 start = _source.position;
-            Vector3 end = _target.position;
+            Vector3 start = GetEffectPosition(_source, sourceHeightOffset);
+            Vector3 end = GetEffectPosition(_target, targetHeightOffset);
             Vector3 direction = end - start;
             float distanceSqrMagnitude = direction.sqrMagnitude;
             if (!IsFinite(start) || !IsFinite(end) || !IsFinite(direction) ||
@@ -305,14 +310,15 @@ namespace SenacJam.Gameplay.Magnetic
 
             _pulseTimer += Time.deltaTime;
             float normalized = Mathf.Clamp01(_pulseTimer / activationPulseDuration);
-            if (!UpdateRing(_pulseRing, _pulseRingPoints, _source.position,
+            if (!UpdateRing(_pulseRing, _pulseRingPoints,
+                GetEffectPosition(_source, sourceHeightOffset),
                 Mathf.Lerp(0.1f, 1.4f, normalized), 1f - normalized, 0f))
             {
                 StopPulse();
                 return;
             }
 
-            _flashLight.transform.position = _source.position;
+            _flashLight.transform.position = GetEffectPosition(_source, sourceHeightOffset);
             _flashLight.intensity = Mathf.Lerp(emissionIntensity, 0f, normalized);
             _flashLight.enabled = normalized < 1f;
             if (normalized >= 1f)
@@ -596,6 +602,46 @@ namespace SenacJam.Gameplay.Magnetic
             float sqrMagnitude = segment.sqrMagnitude;
             return IsFinite(segment) && IsFinite(sqrMagnitude) &&
                 sqrMagnitude > MinSegmentSqrMagnitude;
+        }
+
+        private static Vector3 GetEffectPosition(Transform point, float heightOffset)
+        {
+            if (point == null)
+                return Vector3.zero;
+
+            return point.position + Vector3.up * heightOffset;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Transform gizmoSource = source != null
+                ? source
+                : interactor != null ? interactor.transform : transform;
+            if (gizmoSource == null)
+                return;
+
+            Vector3 sourcePosition = GetEffectPosition(gizmoSource, sourceHeightOffset);
+            Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.95f);
+            Gizmos.DrawLine(gizmoSource.position, sourcePosition);
+            Gizmos.DrawWireSphere(sourcePosition, 0.12f);
+            Gizmos.DrawWireSphere(sourcePosition, 1.4f);
+            Gizmos.DrawRay(sourcePosition, Vector3.up * 0.35f);
+
+            Transform gizmoTarget = _target != null
+                ? _target
+                : _availableTarget != null ? _availableTarget.transform : null;
+            if (gizmoTarget == null)
+                return;
+
+            Vector3 targetPosition = GetEffectPosition(gizmoTarget, targetHeightOffset);
+            Gizmos.color = new Color(1f, 0.65f, 0.15f, 0.95f);
+            Gizmos.DrawLine(gizmoTarget.position, targetPosition);
+            Gizmos.DrawWireSphere(targetPosition, 0.16f);
+            Gizmos.DrawWireSphere(targetPosition, 0.45f);
+            Gizmos.DrawRay(targetPosition, Vector3.up * 0.35f);
+
+            Gizmos.color = new Color(0.7f, 0.95f, 1f, 0.9f);
+            Gizmos.DrawLine(sourcePosition, targetPosition);
         }
 
         private static bool IsFinite(Vector3 value)

@@ -39,6 +39,12 @@ namespace SenacJam.UI.EnvironmentalText
             HideImmediate();
         }
 
+        private void Start()
+        {
+            // Também cobre instâncias da cena com overrides de prefab.
+            HideImmediate();
+        }
+
         private void OnDestroy()
         {
             _transition?.Kill();
@@ -55,6 +61,7 @@ namespace SenacJam.UI.EnvironmentalText
             {
                 TMP_Text text = _texts[i];
                 if (text == null) continue;
+                text.enabled = true;
                 text.alpha = 0f;
                 text.transform.localPosition = _shownPositions[i] + Vector3.down * verticalOffset;
             }
@@ -95,6 +102,9 @@ namespace SenacJam.UI.EnvironmentalText
                 sequence.Join(_line.DOScaleX(0f, duration * 0.35f));
             sequence.OnComplete(() =>
             {
+                for (int i = 0; i < _texts.Length; i++)
+                    if (_texts[i] != null)
+                        _texts[i].enabled = false;
                 if (deactivate)
                     gameObject.SetActive(false);
             });
@@ -118,6 +128,7 @@ namespace SenacJam.UI.EnvironmentalText
                 {
                     _texts[i].alpha = 0f;
                     _texts[i].transform.localPosition = _shownPositions[i];
+                    _texts[i].enabled = false;
                 }
             if (_line != null)
                 _line.localScale = new Vector3(0f, _lineScale.y, _lineScale.z);
@@ -125,7 +136,7 @@ namespace SenacJam.UI.EnvironmentalText
 
         private void Cache()
         {
-            if (_texts != null) return;
+            if (_texts != null && _texts.Length > 0) return;
             if (animatedTexts == null || animatedTexts.Length == 0)
             {
                 Transform lineTransform = decorativeLine != null
@@ -144,6 +155,12 @@ namespace SenacJam.UI.EnvironmentalText
             {
                 _texts = animatedTexts;
             }
+
+            if (_texts.Length == 0)
+            {
+                _texts = GetComponentsInChildren<TMP_Text>(true);
+            }
+
             _shownPositions = new Vector3[_texts.Length];
             for (int i = 0; i < _texts.Length; i++)
                 if (_texts[i] != null)

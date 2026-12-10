@@ -31,6 +31,8 @@ namespace SenacJam.Gameplay.Robots
         [SerializeField, Min(0f)] private float landingDuration = 0.08f;
         [SerializeField, Range(0f, 0.3f)] private float landingScale = 0.06f;
         [SerializeField] private Vector3 jumpTilt = new Vector3(0f, 0f, 8f);
+        [SerializeField, Tooltip("Partes visuais do Robô V ocultadas enquanto ele estiver sobre o Robô A.")]
+        private GameObject[] upperPartsToDisableWhenCombined = Array.Empty<GameObject>();
 
         private Transform _robotA;
         private Transform _robotV;
@@ -45,6 +47,8 @@ namespace SenacJam.Gameplay.Robots
         private Vector3 _initialRobotVPosition;
         private Vector3 _initialUpperPosition;
         private Vector3 _targetPosition;
+        private Vector3 _combinedBaseLocalPosition;
+        private Vector3 _combinedPositionOffset;
         private Vector3 _visualInitialScale;
         private Quaternion _visualInitialRotation;
         private Collider[] _upperCollidersForSeparation;
@@ -58,6 +62,7 @@ namespace SenacJam.Gameplay.Robots
         private RobotMovement _movementV;
         private bool _movementAWasEnabled;
         private bool _movementVWasEnabled;
+        private bool[] _upperPartInitialStates = Array.Empty<bool>();
         private Sequence _sequence;
         private AnimationKind _kind;
         private bool _isPaused;
@@ -85,24 +90,52 @@ namespace SenacJam.Gameplay.Robots
             Cancel();
         }
 
-        public bool PlayCombine(Transform robotA, Transform robotV)
+        public bool PlayCombine(Transform robotA, Transform robotV, Vector3 combinedPositionOffset)
         {
             if (_kind != AnimationKind.None || robotA == null || robotV == null)
                 return false;
 
             _robotA = robotA;
             _robotV = robotV;
-            _lowerRobot = robotA.position.y <= robotV.position.y ? robotA : robotV;
-            _upperRobot = _lowerRobot == robotA ? robotV : robotA;
+            _lowerRobot = robotA;
+            _upperRobot = robotV;
             _separationOffset = _lowerRobot.InverseTransformPoint(_upperRobot.position);
             _initialRobotAPosition = robotA.position;
             _initialRobotVPosition = robotV.position;
             _initialUpperPosition = _upperRobot.position;
-            _targetPosition = GetLandingPosition(_lowerRobot, _upperRobot);
+            _combinedBaseLocalPosition = _lowerRobot.InverseTransformPoint(
+                GetLandingPosition(_lowerRobot, _upperRobot));
+            _combinedPositionOffset = combinedPositionOffset;
+            _targetPosition = _lowerRobot.TransformPoint(
+                _combinedBaseLocalPosition + _combinedPositionOffset);
+            _separationOffset = _combinedBaseLocalPosition + _combinedPositionOffset;
             _originalVParent = robotV.parent;
 
             BeginAnimation(AnimationKind.Combine);
             return true;
+        }
+
+        public void SetCombinedPositionOffset(
+            Transform robotA,
+            Transform robotV,
+            Vector3 combinedPositionOffset)
+        {
+            if (robotA == null || robotV == null || robotV.parent != robotA)
+                return;
+
+            if (_robotA == null || _robotV == null)
+            {
+                _robotA = robotA;
+                _robotV = robotV;
+                _lowerRobot = robotA;
+                _upperRobot = robotV;
+                _combinedBaseLocalPosition = robotA.InverseTransformPoint(robotV.position);
+            }
+
+            _combinedPositionOffset = combinedPositionOffset;
+            Vector3 localPosition = _combinedBaseLocalPosition + _combinedPositionOffset;
+            robotV.localPosition = localPosition;
+            _separationOffset = localPosition;
         }
 
         public bool PlaySeparation()
@@ -110,6 +143,7 @@ namespace SenacJam.Gameplay.Robots
             if (_kind != AnimationKind.None || _robotA == null || _robotV == null || _lowerRobot == null || _upperRobot == null)
                 return false;
 
+            SetUpperPartsHidden(false);
             _initialRobotAPosition = _robotA.position;
             _initialRobotVPosition = _robotV.position;
             _originalVParent = _robotV.parent;
@@ -350,6 +384,14 @@ namespace SenacJam.Gameplay.Robots
 
             _upperVisual.localScale = _visualInitialScale;
             _upperVisual.localRotation = _visualInitialRotation;
+            if (completed && finishedKind == AnimationKind.Combine)
+            {
+                SetUpperPartsHidden(true);
+            }
+            else if (finishedKind == AnimationKind.Separate || !completed)
+            {
+                SetUpperPartsHidden(false);
+            }
 
             for (int i = 0; i < _upperColliders.Length; i++)
                 _upperColliders[i].enabled = _colliderEnabledStates[i];
@@ -357,6 +399,14 @@ namespace SenacJam.Gameplay.Robots
             bool keepBodiesKinematic = completed && finishedKind == AnimationKind.Combine;
             if (!keepBodiesKinematic)
                 RestoreBodyStates();
+            else
+            {
+                // O A continua controlável; o V fica preso como parte superior.
+                if (_lowerBody != null)
+                    _lowerBody.isKinematic = _lowerWasKinematic;
+                if (_upperBody != null)
+                    _upperBody.isKinematic = true;
+            }
 
             if (_movementA != null) _movementA.enabled = _movementAWasEnabled;
             if (_movementV != null) _movementV.enabled = _movementVWasEnabled;
@@ -375,6 +425,38 @@ namespace SenacJam.Gameplay.Robots
                 _lowerBody.isKinematic = _lowerWasKinematic;
             if (_upperBody != null)
                 _upperBody.isKinematic = _upperWasKinematic;
+        }
+
+        private void SetUpperPartsHidden(bool hidden)
+        {
+            if (upperPartsToDisableWhenCombined == null ||
+                upperPartsToDisableWhenCombined.Length == 0)
+                return;
+
+            if (hidden)
+            {
+                _upperPartInitialStates = new bool[upperPartsToDisableWhenCombined.Length];
+                for (int i = 0; i < upperPartsToDisableWhenCombined.Length; i++)
+                {
+                    GameObject part = upperPartsToDisableWhenCombined[i];
+                    if (part == null)
+                        continue;
+
+                    _upperPartInitialStates[i] = part.activeSelf;
+                    part.SetActive(false);
+                }
+                return;
+            }
+
+            for (int i = 0; i < upperPartsToDisableWhenCombined.Length; i++)
+            {
+                GameObject part = upperPartsToDisableWhenCombined[i];
+                if (part == null || _upperPartInitialStates == null ||
+                    i >= _upperPartInitialStates.Length)
+                    continue;
+
+                part.SetActive(_upperPartInitialStates[i]);
+            }
         }
 
         private static Vector3 GetLandingPosition(Transform lowerRobot, Transform upperRobot)

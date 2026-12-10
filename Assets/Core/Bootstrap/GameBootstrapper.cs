@@ -7,6 +7,7 @@ using System.Collections;
 using SenacJam.Core.Events;
 using SenacJam.Core.Services.GameState;
 using SenacJam.Core.Services.Pause;
+using SenacJam.Core.Services.Save;
 using SenacJam.Core.Services.Scene;
 using SenacJam.Core.Services.ServiceLocator;
 using UnityEngine;
@@ -22,6 +23,10 @@ namespace SenacJam.Core.Bootstrap
         private GameStateService _gameStateService;
         private SceneService _sceneService;
         private PauseService _pauseService;
+        private SaveService _saveService;
+        private IWorldPersistenceCoordinator _worldPersistence;
+        private IStandbyController _standbyController;
+        private StartupFadeOverlay _startupFade;
         private bool _initialized;
         private bool _startupComplete;
         private bool _startupRoutineStarted;
@@ -48,6 +53,7 @@ namespace SenacJam.Core.Bootstrap
             if (_instance != null) return;
 
             var bootstrapObject = new GameObject(nameof(GameBootstrapper));
+            StartupFadeOverlay.Create();
             bootstrapObject.AddComponent<GameBootstrapper>();
         }
 
@@ -61,6 +67,7 @@ namespace SenacJam.Core.Bootstrap
 
             _instance = this;
             DontDestroyOnLoad(gameObject);
+            EnsureStartupFade();
 
             try
             {
@@ -90,15 +97,24 @@ namespace SenacJam.Core.Bootstrap
             _gameStateService = new GameStateService(_eventBus);
             _sceneService = new SceneService(_eventBus);
             _pauseService = new PauseService(_gameStateService, _eventBus);
-
+            _saveService = new SaveService(_eventBus);
             ServiceLocator.Register<IEventBus>(_eventBus);
             ServiceLocator.Register<IGameStateService>(_gameStateService);
             ServiceLocator.Register<ISceneService>(_sceneService);
             ServiceLocator.Register<IPauseService>(_pauseService);
+            ServiceLocator.Register<ISaveService>(_saveService);
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            _startupComplete = false;
+            _startupRoutineStarted = false;
+            _shuttingDown = false;
+            Time.timeScale = 0f;
+            EnsureStartupFade();
+            _gameStateService?.RequestStateChange(GameState.Loading);
+            ResolveSceneIntegrations();
+            _worldPersistence?.Configure(_saveService, scene.name);
             BeginGameplayStartup();
         }
 
@@ -111,8 +127,27 @@ namespace SenacJam.Core.Bootstrap
         {
             if (_startupComplete || !_initialized || _startupRoutineStarted) return;
 
+            EnsureStartupFade();
+            ResolveSceneIntegrations();
             _startupRoutineStarted = true;
             StartCoroutine(EnterGameplayAfterSceneStart());
+        }
+
+        private void ResolveSceneIntegrations()
+        {
+            _worldPersistence = null;
+            _standbyController = null;
+            MonoBehaviour[] behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+            foreach (MonoBehaviour behaviour in behaviours)
+            {
+                if (_worldPersistence == null &&
+                    behaviour is IWorldPersistenceCoordinator persistence)
+                    _worldPersistence = persistence;
+                if (_standbyController == null &&
+                    behaviour is IStandbyController standby)
+                    _standbyController = standby;
+            }
         }
 
         private IEnumerator EnterGameplayAfterSceneStart()
@@ -122,12 +157,27 @@ namespace SenacJam.Core.Bootstrap
             if (_startupComplete || _gameStateService == null)
                 yield break;
 
+            _gameStateService.RequestStateChange(GameState.Loading);
+            yield return null;
+            _standbyController?.Begin();
             _startupComplete = true;
-            _gameStateService.RequestStateChange(GameState.Playing);
+            _startupFade?.FadeOut();
+        }
+
+        private void EnsureStartupFade()
+        {
+            _startupFade = StartupFadeOverlay.Instance;
+            if (_startupFade == null)
+                _startupFade = FindFirstObjectByType<StartupFadeOverlay>(
+                    FindObjectsInactive.Include);
+            if (_startupFade == null)
+                _startupFade = StartupFadeOverlay.Create();
         }
 
         private void OnApplicationQuitting()
         {
+            if (_saveService != null && !_saveService.IsBusy)
+                _saveService.SaveNow("application-quit");
             Shutdown();
         }
 
@@ -147,8 +197,14 @@ namespace SenacJam.Core.Bootstrap
             _pauseService = null;
             _sceneService = null;
             _gameStateService = null;
+            _saveService = null;
+            _worldPersistence = null;
+            _standbyController = null;
             _eventBus = null;
             _initialized = false;
+            _startupComplete = false;
+            _startupRoutineStarted = false;
+            Time.timeScale = 1f;
         }
     }
 }

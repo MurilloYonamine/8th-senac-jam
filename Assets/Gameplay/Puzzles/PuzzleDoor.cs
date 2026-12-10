@@ -28,6 +28,20 @@ namespace SenacJam.Gameplay.Puzzles
 
         public bool IsOpen => _isOpen;
         public bool IsPermanent => _isPermanent;
+        public bool IsHeldByPressure => _pressureSources.Count > 0;
+        public bool IsTemporaryCountdownActive => _closeRoutine != null;
+        public event Action Opened;
+        public event Action Closed;
+        public event Action<PuzzleDoor> OpenedWith;
+        public event Action<PuzzleDoor> ClosedWith;
+
+        public void RestorePermanent()
+        {
+            _isPermanent = true;
+            _pressureSources.Clear();
+            CancelClose();
+            SetOpen(true);
+        }
 
         /// <summary>Opens this door until the scene/object is reset.</summary>
         public void OpenPermanently()
@@ -109,10 +123,21 @@ namespace SenacJam.Gameplay.Puzzles
             if (_isOpen == open)
                 return;
             _isOpen = open;
+            // TODO PEDRO: Coloca o audio aqui — porta de ferro abrindo/fechando.
             if (animator != null && !string.IsNullOrEmpty(animatorOpenParameter))
                 animator.SetBool(animatorOpenParameter, open);
-            if (open) onOpened?.Invoke();
-            else onClosed?.Invoke();
+            if (open)
+            {
+                onOpened?.Invoke();
+                Opened?.Invoke();
+                OpenedWith?.Invoke(this);
+            }
+            else
+            {
+                onClosed?.Invoke();
+                Closed?.Invoke();
+                ClosedWith?.Invoke(this);
+            }
         }
 
         private void OnDisable()

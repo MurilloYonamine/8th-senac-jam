@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using SenacJam.Gameplay.CameraSystem;
 using SenacJam.Core.Services.ServiceLocator;
+using SenacJam.Core.Services.GameState;
 using SenacJam.Core.Services.Pause;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -25,6 +26,9 @@ namespace SenacJam.Gameplay.Magnetic
         [SerializeField] private LayerMask targetLayers = ~0;
         [SerializeField] private Transform interactionOrigin;
 
+        [Header("Feedback")]
+        [SerializeField] private MagneticVFX magneticVfx;
+
         public MagneticColor SourceColor => _isCombined && robotSlot == CameraRobotSlot.A
             ? combinedColor
             : sourceColor;
@@ -33,6 +37,7 @@ namespace SenacJam.Gameplay.Magnetic
         public bool IsInteracting => _activeTarget != null;
 
         public event Action<MagneticInteractionTarget> InteractionSucceeded;
+        public event Action<MagneticInteractor, MagneticInteractionTarget> InteractionSucceededWith;
         public event Action<MagneticInteractionTarget> InteractionEnded;
 
         private InputAction _interactionAction;
@@ -48,6 +53,9 @@ namespace SenacJam.Gameplay.Magnetic
 
         private void Awake()
         {
+            if (magneticVfx == null)
+                magneticVfx = GetComponentInChildren<MagneticVFX>(true);
+
             ConfigureInteractionAction();
         }
 
@@ -62,14 +70,25 @@ namespace SenacJam.Gameplay.Magnetic
         {
             _interactionAction?.Disable();
             EndInteraction();
+            magneticVfx?.SetAvailableTarget(null);
             if (ServiceLocator.TryGet(out IPauseService pauseService))
                 pauseService.Unregister(this);
         }
 
         private void Update()
         {
-            if (_isPaused)
+            if (ServiceLocator.TryGet(out IGameStateService state) &&
+                state.CurrentState != GameState.Playing)
+            {
+                EndInteraction();
                 return;
+            }
+
+            if (_isPaused)
+            {
+                magneticVfx?.SetAvailableTarget(null);
+                return;
+            }
 
             if (_activeTarget != null)
             {
@@ -89,6 +108,8 @@ namespace SenacJam.Gameplay.Magnetic
                 return;
             }
 
+            magneticVfx?.SetAvailableTarget(FindClosestCompatibleTarget());
+
             if (_interactionAction != null && _interactionAction.WasPressedThisFrame())
                 TryInteract();
         }
@@ -98,6 +119,7 @@ namespace SenacJam.Gameplay.Magnetic
             _isPaused = true;
             if (_activeTarget != null)
                 _activeTarget.Move(Vector3.zero, Time.deltaTime);
+            magneticVfx?.SetAvailableTarget(null);
         }
 
         public void OnResume()
@@ -112,6 +134,7 @@ namespace SenacJam.Gameplay.Magnetic
 
             EndInteraction();
             _isCombined = combined;
+            magneticVfx?.SetAvailableTarget(null);
             ConfigureInteractionAction();
         }
 
@@ -127,7 +150,9 @@ namespace SenacJam.Gameplay.Magnetic
             bool isInstantInteraction = target.IsInstantInteraction;
             if (!isInstantInteraction)
                 _activeTarget = target;
+            // TODO PEDRO: Coloca o audio aqui — feedback magnético A, V ou AV ao iniciar.
             InteractionSucceeded?.Invoke(target);
+            InteractionSucceededWith?.Invoke(this, target);
             if (isInstantInteraction)
                 InteractionEnded?.Invoke(target);
             return true;
@@ -143,6 +168,7 @@ namespace SenacJam.Gameplay.Magnetic
             ResetLockedBasis();
             if (target != null)
                 target.EndInteraction(this);
+            // TODO PEDRO: Coloca o audio aqui — fim/rejeição do loop magnético.
             InteractionEnded?.Invoke(target);
         }
 

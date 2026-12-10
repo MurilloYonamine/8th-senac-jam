@@ -9,6 +9,8 @@ namespace SenacJam.Core.Services.GameState
     {
         None = 0,
         Loading,
+        Standby,
+        WakingUp,
         Playing,
         Paused,
         GameOver

@@ -12,15 +12,29 @@ namespace SenacJam.Gameplay.Robots
 
         private bool _collected;
 
+        public string PartId => partId;
+        public bool IsCollected => _collected;
+
+        public void RestoreCollected()
+        {
+            _collected = true;
+            gameObject.SetActive(false);
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             if (_collected || progress == null || other == null || !IsRobotCollider(other))
                 return;
 
+            _collected = true;
             if (progress.CollectPart(partId))
             {
-                _collected = true;
+                // TODO PEDRO: Coloca o audio aqui — coleta de peça do robô.
                 gameObject.SetActive(false);
+            }
+            else
+            {
+                _collected = false;
             }
         }
 

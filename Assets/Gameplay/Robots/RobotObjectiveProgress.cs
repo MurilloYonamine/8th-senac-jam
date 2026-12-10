@@ -50,6 +50,18 @@ namespace SenacJam.Gameplay.Robots
             return true;
         }
 
+        public void RestoreCollectedParts(IEnumerable<string> partIds)
+        {
+            _collectedParts.Clear();
+            if (partIds != null)
+                foreach (string partId in partIds)
+                    if (!string.IsNullOrWhiteSpace(partId))
+                        _collectedParts.Add(partId.Trim());
+
+            _objectiveCompleted = CollectedCount >= RequiredCount;
+            _doorRequested = false;
+        }
+
         /// <summary>Call when the level's three final buttons have been activated.</summary>
         public void SetFinalButtonsActivated(bool activated)
         {
@@ -57,6 +69,12 @@ namespace SenacJam.Gameplay.Robots
             _finalButtonsActivated = activated;
             if (activated && !wasActivated)
                 TryRequestDoor();
+        }
+
+        public void RestoreFinalButtonsActivated(bool activated)
+        {
+            _finalButtonsActivated = activated;
+            _doorRequested = false;
         }
 
         /// <summary>Allows the external button mechanism to request another door opening after it closes.</summary>

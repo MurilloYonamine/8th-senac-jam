@@ -18,6 +18,7 @@ namespace SenacJam.Gameplay.Magnetic
         public bool IsInstantInteraction => _instantPermanentInteraction;
         public MagneticCargo Cargo => _cargo;
         public bool IsAvailable => isActiveAndEnabled &&
+            (_instantPermanentInteraction || _cargo != null) &&
             (_cargo == null || !_cargo.IsAccepted) &&
             (!_consumed || !consumeOnInteraction) &&
             _activeInteractor == null;
@@ -46,6 +47,9 @@ namespace SenacJam.Gameplay.Magnetic
                 !MagneticColorRules.CanInteract(sourceColor, requiredColor))
                 return false;
 
+            if (!_instantPermanentInteraction && _cargo == null)
+                return false;
+
             if (_instantPermanentInteraction)
                 _consumed = true;
             else
@@ -60,19 +64,9 @@ namespace SenacJam.Gameplay.Magnetic
             return true;
         }
 
-        /// <summary>
-        /// Applies a movement intent while preserving legacy transform movement for
-        /// targets that do not have a MagneticCargo component.
-        /// </summary>
         public void Move(Vector3 displacement, float deltaTime)
         {
-            if (_cargo != null)
-            {
-                _cargo.SetMovementIntent(displacement, deltaTime);
-                return;
-            }
-
-            transform.position += displacement;
+            _cargo?.SetMovementIntent(displacement, deltaTime);
         }
 
         public void EndInteraction(MagneticInteractor interactor)
@@ -89,6 +83,12 @@ namespace SenacJam.Gameplay.Magnetic
         {
             if (!_instantPermanentInteraction)
                 _consumed = false;
+        }
+
+        public void RestoreConsumed()
+        {
+            _consumed = true;
+            _activeInteractor = null;
         }
     }
 }

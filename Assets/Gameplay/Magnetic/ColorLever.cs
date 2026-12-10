@@ -27,6 +27,27 @@ namespace SenacJam.Gameplay.Magnetic
         private bool _activated;
 
         public bool IsActivated => _activated;
+        public event System.Action Activated;
+        public event System.Action<ColorLever> ActivatedWith;
+
+        /// <summary>
+        /// Restaura o estado sem emitir eventos, áudio ou autosave.
+        /// </summary>
+        public void RestoreActivated()
+        {
+            _activated = true;
+            _target ??= GetComponent<MagneticInteractionTarget>();
+            _target?.RestoreConsumed();
+            if (_animation != null)
+                StopCoroutine(_animation);
+            if (leverHandle != null)
+                leverHandle.localRotation = Quaternion.Euler(activatedLocalEulerAngles);
+            if (confirmationLight != null)
+            {
+                confirmationLight.color = confirmationColor;
+                confirmationLight.enabled = true;
+            }
+        }
 
         private void Awake()
         {
@@ -53,6 +74,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (_activated)
                 return;
 
+            // TODO PEDRO: Coloca o audio aqui — alavanca ativada.
             _activated = true;
             if (_animation != null)
                 StopCoroutine(_animation);
@@ -66,6 +88,8 @@ namespace SenacJam.Gameplay.Magnetic
             if (audioSource != null && activationClip != null)
                 audioSource.PlayOneShot(activationClip);
             onActivated.Invoke();
+            Activated?.Invoke();
+            ActivatedWith?.Invoke(this);
         }
 
         private IEnumerator AnimateHandle()

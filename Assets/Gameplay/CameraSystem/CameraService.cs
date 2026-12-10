@@ -18,6 +18,8 @@ namespace SenacJam.Gameplay.CameraSystem
     [DisallowMultipleComponent]
     public sealed class CameraService : MonoBehaviour, ICameraService, IPausable
     {
+        private const float GameplayAspect = 4f / 3f;
+
         [Header("Saídas")]
         [SerializeField] private Camera outputCameraA;
         [SerializeField] private Camera outputCameraV;
@@ -52,6 +54,8 @@ namespace SenacJam.Gameplay.CameraSystem
         private bool _zoneEvaluationSuspended;
         private Sequence _viewportTransition;
         private CameraViewMode _currentMode = CameraViewMode.Shared;
+        private int _lastScreenWidth;
+        private int _lastScreenHeight;
 
         public CameraViewMode CurrentMode => _currentMode;
         public CameraZone CurrentZoneA => _lastZoneA;
@@ -113,6 +117,7 @@ namespace SenacJam.Gameplay.CameraSystem
             ConfigureBrain(brainA);
             ConfigureBrain(brainV);
             ConfigureOutputCameras();
+            UpdateDividerLayout();
 
             _combined = startCombined;
             EvaluateZones(force: true);
@@ -120,6 +125,12 @@ namespace SenacJam.Gameplay.CameraSystem
 
         private void Update()
         {
+            if (Screen.width != _lastScreenWidth || Screen.height != _lastScreenHeight)
+            {
+                ApplyViewportsImmediate(_currentMode == CameraViewMode.Split);
+                UpdateDividerLayout();
+            }
+
             if (_paused || _zoneEvaluationSuspended || Time.unscaledTime < _nextZoneEvaluation)
                 return;
 
@@ -315,14 +326,16 @@ namespace SenacJam.Gameplay.CameraSystem
         {
             if (outputCameraA != null)
             {
-                outputCameraA.rect = new Rect(0f, 0f, 1f, 1f);
+                ConfigureOutputCamera(outputCameraA);
+                outputCameraA.rect = GetGameplayViewport();
                 if (brainA == null) brainA = outputCameraA.GetComponent<CinemachineBrain>();
                 if (audioListenerA == null) audioListenerA = outputCameraA.GetComponent<AudioListener>();
             }
 
             if (outputCameraV != null)
             {
-                outputCameraV.rect = new Rect(1f, 0f, 0f, 1f);
+                ConfigureOutputCamera(outputCameraV);
+                outputCameraV.rect = GetSplitViewport(isSecondViewport: true);
                 outputCameraV.gameObject.SetActive(false);
                 if (brainV == null) brainV = outputCameraV.GetComponent<CinemachineBrain>();
                 AudioListener listener = outputCameraV.GetComponent<AudioListener>();
@@ -336,8 +349,8 @@ namespace SenacJam.Gameplay.CameraSystem
 
             _viewportTransition?.Kill();
             float duration = splitTransitionDuration;
-            Rect targetA = split ? new Rect(0f, 0f, 0.5f, 1f) : new Rect(0f, 0f, 1f, 1f);
-            Rect targetV = new Rect(0.5f, 0f, 0.5f, 1f);
+            Rect targetA = GetSplitViewport(false, split);
+            Rect targetV = GetSplitViewport(true, split);
             bool shouldShowV = split && outputCameraV != null;
 
             if (shouldShowV)
@@ -385,20 +398,69 @@ namespace SenacJam.Gameplay.CameraSystem
         {
             if (outputCameraA == null) return;
             _viewportTransition?.Kill();
-            outputCameraA.rect = split
-                ? new Rect(0f, 0f, 0.5f, 1f)
-                : new Rect(0f, 0f, 1f, 1f);
+            outputCameraA.rect = GetSplitViewport(false, split);
             bool showV = split && outputCameraV != null;
             if (outputCameraV != null)
             {
-                outputCameraV.rect = new Rect(0.5f, 0f, 0.5f, 1f);
+                outputCameraV.rect = GetSplitViewport(true, split);
                 outputCameraV.gameObject.SetActive(showV);
             }
             if (splitCanvas != null)
                 splitCanvas.gameObject.SetActive(split);
+            UpdateDividerLayout();
             if (splitDivider != null)
                 splitDivider.sizeDelta = new Vector2(split ? dividerWidth : 0f,
                     splitDivider.sizeDelta.y);
+        }
+
+        private void ConfigureOutputCamera(Camera outputCamera)
+        {
+            outputCamera.clearFlags = CameraClearFlags.SolidColor;
+            outputCamera.backgroundColor = Color.black;
+        }
+
+        private Rect GetGameplayViewport()
+        {
+            int width = Screen.width;
+            int height = Screen.height;
+            if (width <= 0 || height <= 0)
+                return new Rect(0f, 0f, 1f, 1f);
+
+            float screenAspect = width / (float)height;
+            if (screenAspect > GameplayAspect)
+            {
+                float viewportWidth = GameplayAspect / screenAspect;
+                return new Rect((1f - viewportWidth) * 0.5f, 0f, viewportWidth, 1f);
+            }
+
+            float viewportHeight = screenAspect / GameplayAspect;
+            return new Rect(0f, (1f - viewportHeight) * 0.5f, 1f, viewportHeight);
+        }
+
+        private Rect GetSplitViewport(bool isSecondViewport, bool split = true)
+        {
+            Rect gameplayViewport = GetGameplayViewport();
+            if (!split)
+                return gameplayViewport;
+
+            float halfWidth = gameplayViewport.width * 0.5f;
+            float x = gameplayViewport.x + (isSecondViewport ? halfWidth : 0f);
+            return new Rect(x, gameplayViewport.y, halfWidth, gameplayViewport.height);
+        }
+
+        private void UpdateDividerLayout()
+        {
+            _lastScreenWidth = Screen.width;
+            _lastScreenHeight = Screen.height;
+            if (splitDivider == null)
+                return;
+
+            Rect gameplayViewport = GetGameplayViewport();
+            float centerX = gameplayViewport.x + gameplayViewport.width * 0.5f;
+            splitDivider.anchorMin = new Vector2(centerX, gameplayViewport.y);
+            splitDivider.anchorMax = new Vector2(centerX, gameplayViewport.yMax);
+            splitDivider.offsetMin = new Vector2(splitDivider.offsetMin.x, 0f);
+            splitDivider.offsetMax = new Vector2(splitDivider.offsetMax.x, 0f);
         }
 
         private void PublishModeChanged(CameraViewMode previous, CameraViewMode next)

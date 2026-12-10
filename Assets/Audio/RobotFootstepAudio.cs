@@ -6,9 +6,11 @@ using UnityEngine;
 public class RobotFootstepAudio : MonoBehaviour
 {
     [Header("Eventos de Passos FMOD")]
-    [SerializeField] private EventReference passosA;
-    [SerializeField] private EventReference passosV;
-    [SerializeField] private EventReference passosAV;
+    [SerializeField]
+    private EventReference passosSozinho;
+
+    [SerializeField]
+    private EventReference passosAcoplado;
 
     [Header("Proteção contra disparo duplo")]
     [SerializeField, Min(0f)]
@@ -21,12 +23,13 @@ public class RobotFootstepAudio : MonoBehaviour
     {
         _movement = GetComponent<RobotMovement>();
     }
+
     public void PlayStep()
     {
         if (Time.time - _lastStepTime < minStepInterval)
             return;
 
-        EventReference selectedEvent = ResolveCurrentEvent();
+        EventReference selectedEvent = IsCoupled() ? passosAcoplado : passosSozinho;
         if (selectedEvent.IsNull)
             return;
 
@@ -34,20 +37,12 @@ public class RobotFootstepAudio : MonoBehaviour
         RuntimeManager.PlayOneShotAttached(selectedEvent, gameObject);
     }
 
-    private EventReference ResolveCurrentEvent()
-    {
-        if (_movement.Slot == CameraRobotSlot.A && HasCoupledRobot())
-            return passosAV;
-
-        return _movement.Slot == CameraRobotSlot.A ? passosA : passosV;
-    }
-
-    private bool HasCoupledRobot()
+    private bool IsCoupled()
     {
         RobotMovement[] childRobots = GetComponentsInChildren<RobotMovement>(false);
         for (int i = 0; i < childRobots.Length; i++)
         {
-            if (childRobots[i] != _movement && childRobots[i].Slot == CameraRobotSlot.V)
+            if (childRobots[i] != _movement)
                 return true;
         }
         return false;

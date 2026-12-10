@@ -12,11 +12,12 @@ namespace SenacJam.Core.Bootstrap
     {
         public static StartupFadeOverlay Instance { get; private set; }
 
-        [SerializeField, Min(0f)] private float fadeDuration = 0.8f;
+        [SerializeField, Min(0f)] private float fadeDuration = 6f;
 
         private CanvasGroup _canvasGroup;
         private Image _image;
         private Tween _fade;
+        private bool _fadeStarted;
 
         public static StartupFadeOverlay Create()
         {
@@ -32,15 +33,23 @@ namespace SenacJam.Core.Bootstrap
 
         public void FadeOut()
         {
+            if (_fadeStarted)
+                return;
+
             Build();
-            _fade?.Kill();
+            _fadeStarted = true;
             _canvasGroup.alpha = 1f;
             _canvasGroup.blocksRaycasts = true;
             _canvasGroup.interactable = false;
             _fade = _canvasGroup.DOFade(0f, fadeDuration)
                 .SetUpdate(true)
-                .SetEase(Ease.OutCubic)
-                .OnComplete(() => Destroy(gameObject));
+                .SetEase(Ease.InOutSine)
+                .OnComplete(() =>
+                {
+                    _canvasGroup.blocksRaycasts = false;
+                    _image.raycastTarget = false;
+                    Destroy(gameObject);
+                });
         }
 
         private void Awake()
@@ -71,7 +80,7 @@ namespace SenacJam.Core.Bootstrap
             if (canvas == null)
                 canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = short.MaxValue;
+            canvas.sortingOrder = 32767;
 
             CanvasScaler scaler = gameObject.GetComponent<CanvasScaler>();
             if (scaler == null)

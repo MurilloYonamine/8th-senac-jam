@@ -157,6 +157,10 @@ namespace SenacJam.Core.Bootstrap
             if (_startupComplete || _gameStateService == null)
                 yield break;
 
+            while (_saveService != null &&
+                   (_saveService.IsRestoreInProgress || _saveService.IsBusy))
+                yield return null;
+
             _gameStateService.RequestStateChange(GameState.Loading);
             yield return null;
             _standbyController?.Begin();

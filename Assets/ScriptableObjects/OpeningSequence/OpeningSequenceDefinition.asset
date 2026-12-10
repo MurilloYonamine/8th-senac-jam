@@ -18,7 +18,9 @@ MonoBehaviour:
     internalName: Apresentacao
     tutorialText: "Um robô controla o vermelho.\nO outro controla o azul.\nJuntos, controlam o roxo."
     tutorialCommand: 
-    creditRole: UMA PRODUCAO
+    tutorialCommandKeyboard: 
+    tutorialCommandGamepad: 
+    creditRole: UMA PRODUÇÃO
     creditName: 8TH SENAC JAM
     condition:
       type: 0
@@ -30,7 +32,9 @@ MonoBehaviour:
   - id: move-a
     internalName: Movimentacao de A
     tutorialText: MOVER A
-    tutorialCommand: '[L]'
+    tutorialCommand: 
+    tutorialCommandKeyboard: WASD
+    tutorialCommandGamepad: ANALÓGICO ESQUERDO
     creditRole: PROGRAMADOR
     creditName: MURILLO GOMES YONAMINE
     condition:
@@ -43,7 +47,9 @@ MonoBehaviour:
   - id: move-v
     internalName: Movimentacao de V
     tutorialText: MOVER V
-    tutorialCommand: '[R]'
+    tutorialCommand: 
+    tutorialCommandKeyboard: SETAS
+    tutorialCommandGamepad: ANALÓGICO DIREITO
     creditRole: MODELAGEM
     creditName: HENRIQUE PEREIRA DIAS
     condition:
@@ -56,8 +62,10 @@ MonoBehaviour:
   - id: magnetic-a
     internalName: Magnetismo de A - Caixa Azul
     tutorialText: LEVE A CAIXA AZUL
-    tutorialCommand: '[LT]'
-    creditRole: SFX E MUSICA
+    tutorialCommand: 
+    tutorialCommandKeyboard: Q
+    tutorialCommandGamepad: GATILHO ESQUERDO
+    creditRole: EFEITOS E MÚSICA
     creditName: PEDRO HENRIQUE SANTOS TEIXEIRA
     condition:
       type: 5
@@ -69,7 +77,9 @@ MonoBehaviour:
   - id: magnetic-v
     internalName: Magnetismo de V - Caixa Vermelha
     tutorialText: LEVE A CAIXA VERMELHA
-    tutorialCommand: '[RT]'
+    tutorialCommand: 
+    tutorialCommandKeyboard: CTRL
+    tutorialCommandGamepad: GATILHO DIREITO
     creditRole: MODELAGEM
     creditName: ANTONIO HENRIQUE TADDEO CONFUORTO
     condition:
@@ -82,8 +92,10 @@ MonoBehaviour:
   - id: pressure-blue
     internalName: Caixa Azul na Placa Azul
     tutorialText: ATIVE A PLACA AZUL
-    tutorialCommand: '[LT]'
-    creditRole: PUZZLE TUTORIAL
+    tutorialCommand: 
+    tutorialCommandKeyboard: Q
+    tutorialCommandGamepad: GATILHO ESQUERDO
+    creditRole: PUZZLE DO TUTORIAL
     creditName: CAIXA AZUL
     condition:
       type: 9
@@ -95,8 +107,10 @@ MonoBehaviour:
   - id: pressure-red
     internalName: Caixa Vermelha na Placa Vermelha
     tutorialText: ATIVE A PLACA VERMELHA
-    tutorialCommand: '[RT]'
-    creditRole: PUZZLE TUTORIAL
+    tutorialCommand: 
+    tutorialCommandKeyboard: CTRL
+    tutorialCommandGamepad: GATILHO DIREITO
+    creditRole: PUZZLE DO TUTORIAL
     creditName: CAIXA VERMELHA
     condition:
       type: 9
@@ -107,9 +121,9 @@ MonoBehaviour:
     waitForMinimumPresentation: 1
   - id: door-open
     internalName: Portao do Tutorial
-    tutorialText: AS DUAS PLACAS ATIVADAS - PORTAO ABERTO
+    tutorialText: AS DUAS PLACAS ATIVADAS - PORTÃO ABERTO
     tutorialCommand: 
-    creditRole: PUZZLE TUTORIAL
+    creditRole: PUZZLE DO TUTORIAL
     creditName: PORTAO FIM TUTORIAL
     condition:
       type: 10
@@ -122,7 +136,7 @@ MonoBehaviour:
     internalName: Titulo
     tutorialText: 
     tutorialCommand: 
-    creditRole: APRESENTA
+    creditRole: APRESENTAÇÃO
     creditName: METADINHA
     condition:
       type: 1

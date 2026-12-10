@@ -6,6 +6,7 @@
 using System;
 using SenacJam.UI.EnvironmentalText;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SenacJam.Gameplay.OpeningSequence
 {
@@ -90,7 +91,9 @@ namespace SenacJam.Gameplay.OpeningSequence
             }
             if (tutorial != null)
             {
-                tutorial.Configure(stage.TutorialCommand, stage.TutorialText);
+                tutorial.Configure(
+                    stage.GetTutorialCommand(Gamepad.current != null),
+                    stage.TutorialText);
                 tutorial.Show();
             }
 

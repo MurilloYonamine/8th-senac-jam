@@ -54,7 +54,9 @@ namespace SenacJam.Gameplay.Persistence
             _lastSuccessfulSnapshot = null;
             _nextRetry = 0f;
 
-            RobotMovement[] robots = FindObjectsByType<RobotMovement>(FindObjectsSortMode.None);
+            RobotMovement[] robots = FindObjectsByType<RobotMovement>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
             foreach (RobotMovement robot in robots)
             {
                 if (robot.Slot == CameraRobotSlot.A) _robotA = robot;
@@ -247,6 +249,8 @@ namespace SenacJam.Gameplay.Persistence
                     data.activatedLeverIds.Contains(leverId))
                     lever.RestoreActivated();
             foreach (PuzzleDoor door in _doors)
+                door?.ResetForRestore();
+            foreach (PuzzleDoor door in _doors)
                 if (door != null && TryGetId(door, out string doorId) &&
                     data.permanentlyOpenedDoorIds.Contains(doorId))
                     door.RestorePermanent();
@@ -312,15 +316,22 @@ namespace SenacJam.Gameplay.Persistence
             foreach (MagneticCargo cargo in _cargo)
                 if (cargo != null && TryGetId(cargo, out string id))
                     cargoIds.Add(id);
+            var savedCargoIds = new System.Collections.Generic.HashSet<string>(
+                StringComparer.Ordinal);
             foreach (CargoSaveState cargo in data.magneticCargo)
             {
                 if (cargo == null || !cargoIds.Contains(cargo.identity) ||
                     !cargo.valid || !IsValidTransform(cargo.position, cargo.rotation))
                     return false;
+                if (!savedCargoIds.Add(cargo.identity))
+                    return false;
                 if (cargo.accepted && FindSocketPoint(cargo.socketId) == null)
                     return false;
             }
-            return true;
+            foreach (string id in cargoIds)
+                if (!savedCargoIds.Contains(id))
+                    return false;
+            return savedCargoIds.Count == cargoIds.Count;
         }
 
         private static bool AllIdsExist<T>(System.Collections.Generic.List<string> ids, T[] components)
@@ -414,29 +425,99 @@ namespace SenacJam.Gameplay.Persistence
 
         private static bool IsPositionSafe(Vector3 position, Component owner)
         {
-            if (owner == null || !IsFinite(position) || position.sqrMagnitude > 100000000f)
+            if (owner == null)
                 return false;
-            Vector3 extents = GetColliderExtents(owner);
-            Collider[] overlaps = Physics.OverlapBox(position, extents,
-                owner.transform.rotation,
-                ~0, QueryTriggerInteraction.Ignore);
-            foreach (Collider collider in overlaps)
-                if (collider != null && collider.transform != owner.transform &&
-                    !collider.transform.IsChildOf(owner.transform) &&
-                    !owner.transform.IsChildOf(collider.transform) &&
-                    collider.GetComponentInParent<SaveableEntity>() == null)
+            if (!IsFinite(position) || position.sqrMagnitude > 100000000f)
+            {
+                Debug.LogWarning(
+                    $"[SaveService] Spatial validation failed for '{GetPersistenceLabel(owner)}': " +
+                    $"invalid position {position}.",
+                    owner);
+                return false;
+            }
+
+            const float contactTolerance = 0.02f;
+            Collider[] ownerColliders = owner.GetComponentsInChildren<Collider>(true);
+            if (ownerColliders.Length == 0)
+            {
+                Debug.LogWarning(
+                    $"[SaveService] Spatial validation skipped '{GetPersistenceLabel(owner)}': no physical colliders.",
+                    owner);
+                return true;
+            }
+
+            Physics.SyncTransforms();
+            Vector3 ownerOffset = position - owner.transform.position;
+            foreach (Collider ownerCollider in ownerColliders)
+            {
+                if (ownerCollider == null || !ownerCollider.enabled || ownerCollider.isTrigger)
+                    continue;
+
+                Bounds bounds = ownerCollider.bounds;
+                bounds.center += ownerOffset;
+                Vector3 queryExtents = bounds.extents + Vector3.one * contactTolerance;
+                Collider[] candidates = Physics.OverlapBox(
+                    bounds.center,
+                    queryExtents,
+                    Quaternion.identity,
+                    ~0,
+                    QueryTriggerInteraction.Ignore);
+
+                foreach (Collider candidate in candidates)
+                {
+                    if (candidate == null || candidate == ownerCollider ||
+                        candidate.isTrigger || BelongsTo(ownerCollider, candidate, owner.transform))
+                        continue;
+
+                    if (!Physics.ComputePenetration(
+                            ownerCollider,
+                            ownerCollider.transform.position + ownerOffset,
+                            ownerCollider.transform.rotation,
+                            candidate,
+                            candidate.transform.position,
+                            candidate.transform.rotation,
+                            out Vector3 direction,
+                            out float penetration))
+                        continue;
+
+                    if (penetration <= contactTolerance)
+                        continue;
+
+                    Debug.LogWarning(
+                        $"[SaveService] Spatial validation failed for '{GetPersistenceLabel(owner)}' " +
+                        $"at {position}. Collider '{ownerCollider.name}' penetrates " +
+                        $"'{candidate.name}' by {penetration:F4}m " +
+                        $"(direction {direction}). Conflicting entity: " +
+                        $"'{GetPersistenceLabel(candidate)}'.",
+                        owner);
                     return false;
+                }
+            }
+
             return true;
         }
 
-        private static Vector3 GetColliderExtents(Component owner)
+        private static bool BelongsTo(Collider first, Collider second, Transform owner)
         {
-            Bounds bounds = new Bounds(owner.transform.position, Vector3.one * 0.1f);
-            foreach (Collider collider in owner.GetComponentsInChildren<Collider>())
-                bounds.Encapsulate(collider.bounds);
-            Vector3 extents = bounds.extents;
-            return new Vector3(Mathf.Max(extents.x, 0.05f),
-                Mathf.Max(extents.y, 0.05f), Mathf.Max(extents.z, 0.05f));
+            return second.transform == owner ||
+                second.transform.IsChildOf(owner) ||
+                owner.IsChildOf(second.transform) ||
+                first.transform == second.transform ||
+                first.transform.IsChildOf(second.transform) ||
+                second.transform.IsChildOf(first.transform);
+        }
+
+        private static string GetPersistenceLabel(Component component)
+        {
+            if (component == null)
+                return "<null>";
+
+            SaveableEntity entity = component.GetComponentInParent<SaveableEntity>() ??
+                component.GetComponentInChildren<SaveableEntity>(true);
+            string id = entity != null ? entity.PersistentId : null;
+            return string.IsNullOrWhiteSpace(id)
+                ? component.name
+                : $"{component.name} ({id})";
         }
 
         private static bool IsFinite(Vector3 value) =>
@@ -460,14 +541,28 @@ namespace SenacJam.Gameplay.Persistence
 
         private bool ValidateRestoredSpatialState()
         {
-            if (_robotA == null || _robotV == null ||
-                !IsPositionSafe(_robotA.transform.position, _robotA) ||
-                !IsPositionSafe(_robotV.transform.position, _robotV))
-                return false;
+            Physics.SyncTransforms();
+            bool valid = true;
+            if (_robotA == null)
+            {
+                Debug.LogWarning("[SaveService] Spatial validation failed: Robot A is missing.", this);
+                valid = false;
+            }
+            else
+                valid &= IsPositionSafe(_robotA.transform.position, _robotA);
+
+            if (_robotV == null)
+            {
+                Debug.LogWarning("[SaveService] Spatial validation failed: Robot V is missing.", this);
+                valid = false;
+            }
+            else
+                valid &= IsPositionSafe(_robotV.transform.position, _robotV);
+
             foreach (MagneticCargo cargo in _cargo)
-                if (cargo != null && !IsPositionSafe(cargo.transform.position, cargo))
-                    return false;
-            return true;
+                if (cargo != null)
+                    valid &= IsPositionSafe(cargo.transform.position, cargo);
+            return valid;
         }
 
         private static bool AreEquivalent(SaveData left, SaveData right)

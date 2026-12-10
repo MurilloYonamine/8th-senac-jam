@@ -353,6 +353,24 @@ namespace SenacJam.Gameplay.CameraSystem
                 AudioListener listener = outputCameraV.GetComponent<AudioListener>();
                 if (listener != null) listener.enabled = false;
             }
+
+            DisableImportedModelCameras();
+        }
+
+        private void DisableImportedModelCameras()
+        {
+            Camera[] cameras = FindObjectsByType<Camera>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+
+            for (int i = 0; i < cameras.Length; i++)
+            {
+                Camera camera = cameras[i];
+                if (camera == null || camera == outputCameraA || camera == outputCameraV)
+                    continue;
+
+                camera.enabled = false;
+            }
         }
 
         private void AnimateViewports(bool split)

@@ -71,7 +71,7 @@ MonoBehaviour:
     m_Value: {x: 1, y: 1, z: 1, w: 0}
   highlights:
     m_OverrideState: 1
-    m_Value: {x: 1.04, y: 1.01, z: 0.96, w: 0}
+    m_Value: {x: 1, y: 0.97115386, z: 0.9230769, w: 0}
   shadowsStart:
     m_OverrideState: 0
     m_Value: 0
@@ -150,7 +150,6 @@ MonoBehaviour:
     m_Value: 35
   tint:
     m_OverrideState: 0
-    m_OverrideState: 1
     m_Value: -8
 --- !u!114 &4982861253420583353
 MonoBehaviour:

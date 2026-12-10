@@ -35,9 +35,20 @@ namespace SenacJam.UI.EnvironmentalText
             Apply();
         }
 
-        public void Show() => Animator.Show();
-        public void Hide(bool deactivate = false) => Animator.Hide(deactivate);
-        public void SetPaused(bool paused) => Animator.SetPaused(paused);
+        public void Show()
+        {
+            if (Animator != null) Animator.Show();
+        }
+
+        public void Hide(bool deactivate = false)
+        {
+            if (Animator != null) Animator.Hide(deactivate);
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (Animator != null) Animator.SetPaused(paused);
+        }
 
         private void Apply()
         {

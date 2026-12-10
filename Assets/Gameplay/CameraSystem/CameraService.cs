@@ -56,6 +56,8 @@ namespace SenacJam.Gameplay.CameraSystem
         private CameraViewMode _currentMode = CameraViewMode.Shared;
         private int _lastScreenWidth;
         private int _lastScreenHeight;
+        private Camera _letterboxBackgroundCamera;
+        private GameObject _letterboxBackgroundObject;
 
         public CameraViewMode CurrentMode => _currentMode;
         public CameraZone CurrentZoneA => _lastZoneA;
@@ -101,6 +103,7 @@ namespace SenacJam.Gameplay.CameraSystem
         private void Awake()
         {
             ServiceLocator.Register<ICameraService>(this, replaceExisting: true);
+            EnsureLetterboxBackground();
 
             if (zones == null || zones.Length == 0)
                 zones = GetComponentsInChildren<CameraZone>(includeInactive: true);
@@ -147,6 +150,9 @@ namespace SenacJam.Gameplay.CameraSystem
                 ServiceLocator.Unregister<ICameraService>();
 
             _viewportTransition?.Kill();
+
+            if (_letterboxBackgroundObject != null)
+                Destroy(_letterboxBackgroundObject);
         }
 
         public void RegisterSubject(CameraSubject subject)
@@ -324,6 +330,8 @@ namespace SenacJam.Gameplay.CameraSystem
 
         private void ConfigureOutputCameras()
         {
+            EnsureLetterboxBackground();
+
             if (outputCameraA != null)
             {
                 ConfigureOutputCamera(outputCameraA);
@@ -417,6 +425,22 @@ namespace SenacJam.Gameplay.CameraSystem
         {
             outputCamera.clearFlags = CameraClearFlags.SolidColor;
             outputCamera.backgroundColor = Color.black;
+        }
+
+        private void EnsureLetterboxBackground()
+        {
+            if (_letterboxBackgroundCamera != null)
+                return;
+
+            _letterboxBackgroundObject = new GameObject("GameplayAreaBackground");
+            _letterboxBackgroundObject.transform.SetParent(transform, worldPositionStays: false);
+
+            _letterboxBackgroundCamera = _letterboxBackgroundObject.AddComponent<Camera>();
+            _letterboxBackgroundCamera.clearFlags = CameraClearFlags.SolidColor;
+            _letterboxBackgroundCamera.backgroundColor = Color.black;
+            _letterboxBackgroundCamera.cullingMask = 0;
+            _letterboxBackgroundCamera.depth = -100f;
+            _letterboxBackgroundCamera.rect = new Rect(0f, 0f, 1f, 1f);
         }
 
         private Rect GetGameplayViewport()

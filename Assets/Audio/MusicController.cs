@@ -5,6 +5,7 @@
  */
 using FMOD.Studio;
 using FMODUnity;
+using DG.Tweening;
 using SenacJam.Core.Events;
 using SenacJam.Core.Services.GameState;
 using SenacJam.Core.Services.ServiceLocator;
@@ -36,6 +37,8 @@ public sealed class MusicController : MonoBehaviour
     private bool repeatTutorialUntilCompleted = true;
     [SerializeField]
     private bool pauseMusicWithGame = true;
+    [SerializeField, Min(0f)]
+    private float fadeInDuration = 3f;
 
     private IEventBus _eventBus;
     private MusicState _state = MusicState.Idle;
@@ -44,6 +47,7 @@ public sealed class MusicController : MonoBehaviour
     private bool _activeInstanceStarted;
     private bool _tutorialCompleted;
     private bool _gameOver;
+    private Tweener _fadeTween;
 
     private void Awake()
     {
@@ -86,7 +90,7 @@ public sealed class MusicController : MonoBehaviour
             if (_tutorialCompleted)
                 StartGameplayMusic();
             else if (repeatTutorialUntilCompleted)
-                StartTutorialMusic();
+                StartTutorialMusic(false);
             else
                 _state = MusicState.WaitingForTutorialMusicEnd;
         }
@@ -155,15 +159,20 @@ public sealed class MusicController : MonoBehaviour
 
     private void StartTutorialMusic()
     {
-        StartMusic(tutorialMusicEvent, MusicState.Tutorial);
+        StartTutorialMusic(true);
+    }
+
+    private void StartTutorialMusic(bool fadeIn)
+    {
+        StartMusic(tutorialMusicEvent, MusicState.Tutorial, fadeIn);
     }
 
     private void StartGameplayMusic()
     {
-        StartMusic(gameplayMusicEvent, MusicState.Gameplay);
+        StartMusic(gameplayMusicEvent, MusicState.Gameplay, true);
     }
 
-    private void StartMusic(EventReference eventReference, MusicState state)
+    private void StartMusic(EventReference eventReference, MusicState state, bool fadeIn)
     {
         if (_hasActiveInstance || eventReference.IsNull)
         {
@@ -183,6 +192,37 @@ public sealed class MusicController : MonoBehaviour
         _hasActiveInstance = true;
         _activeInstanceStarted = true;
         _state = state;
+        StartFadeIn(fadeIn);
+    }
+
+    private void StartFadeIn(bool fadeIn)
+    {
+        _fadeTween?.Kill();
+        _fadeTween = null;
+        if (!_hasActiveInstance)
+            return;
+
+        _activeInstance.setVolume(fadeIn ? 0f : 1f);
+        if (!fadeIn || fadeInDuration <= 0f)
+        {
+            _activeInstance.setVolume(1f);
+            return;
+        }
+
+        EventInstance instance = _activeInstance;
+        float volume = 0f;
+        _fadeTween = DOTween.To(
+                () => volume,
+                value =>
+                {
+                    volume = value;
+                    if (_hasActiveInstance)
+                        instance.setVolume(value);
+                },
+                1f,
+                fadeInDuration)
+            .SetEase(Ease.Linear)
+            .OnComplete(() => _fadeTween = null);
     }
 
     private bool IsPlaying() =>
@@ -203,6 +243,8 @@ public sealed class MusicController : MonoBehaviour
         if (!_hasActiveInstance)
             return;
 
+        _fadeTween?.Kill();
+        _fadeTween = null;
         _activeInstance.release();
         _activeInstance = default;
         _hasActiveInstance = false;

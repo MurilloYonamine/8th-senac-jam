@@ -46,7 +46,10 @@ namespace SenacJam.UI.Pause
 
             slider.minValue = 0f;
             slider.maxValue = 1f;
-            slider.SetValueWithoutNotify(PlayerPrefs.GetFloat(Prefix + channel, 1f));
+            float defaultValue = channel == "MUSIC" || channel == "ENVIRONMENT"
+                ? 0.8f
+                : 1f;
+            slider.SetValueWithoutNotify(PlayerPrefs.GetFloat(Prefix + channel, defaultValue));
 
             string key = channel;
             slider.onValueChanged.AddListener(value => SetVolume(key, value));

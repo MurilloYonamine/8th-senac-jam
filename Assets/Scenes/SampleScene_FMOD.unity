@@ -38660,6 +38660,26 @@ MonoBehaviour:
   combinationController: {fileID: 0}
   isBaseRobotWhenCombined: 0
   minStepInterval: 0.15
+--- !u!114 &992435509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 992435497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa2f87ec59ea80e4bb6c256f7465252e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RobotFirstMoveBeep
+  wakeBeepEvent:
+    Guid:
+      Data1: -284622004
+      Data2: 1163110523
+      Data3: -234222147
+      Data4: 1747399658
+    Path: event:/PERSONAGENS/A/A_beepIntro
+  minMoveThreshold: 0.05
 --- !u!43 &999996345
 Mesh:
   m_ObjectHideFlags: 0
@@ -66172,6 +66192,26 @@ MonoBehaviour:
   combinationController: {fileID: 0}
   isBaseRobotWhenCombined: 1
   minStepInterval: 0.15
+--- !u!114 &1695763144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1695763130}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa2f87ec59ea80e4bb6c256f7465252e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RobotFirstMoveBeep
+  wakeBeepEvent:
+    Guid:
+      Data1: 291453017
+      Data2: 1233378634
+      Data3: 936863674
+      Data4: -58235827
+    Path: event:/PERSONAGENS/V/V_beepIntro
+  minMoveThreshold: 0.05
 --- !u!1 &1709981408
 GameObject:
   m_ObjectHideFlags: 0
@@ -83141,6 +83181,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6685526385584799225, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1695763137}
+    - targetCorrespondingSourceObject: {fileID: 6685526385584799225, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1695763144}
     - targetCorrespondingSourceObject: {fileID: 7608025008667970690, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2000336473}
@@ -83501,6 +83544,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3433385505283332899, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 992435503}
+    - targetCorrespondingSourceObject: {fileID: 3433385505283332899, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 992435509}
     - targetCorrespondingSourceObject: {fileID: 8180916340128491943, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 896395528}

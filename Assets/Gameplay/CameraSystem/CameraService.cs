@@ -56,8 +56,11 @@ namespace SenacJam.Gameplay.CameraSystem
         private CameraViewMode _currentMode = CameraViewMode.Shared;
         private int _lastScreenWidth;
         private int _lastScreenHeight;
-        private Camera _letterboxBackgroundCamera;
-        private GameObject _letterboxBackgroundObject;
+        private Canvas _letterboxCanvas;
+        private Image _letterboxLeft;
+        private Image _letterboxRight;
+        private Image _letterboxTop;
+        private Image _letterboxBottom;
 
         public CameraViewMode CurrentMode => _currentMode;
         public CameraZone CurrentZoneA => _lastZoneA;
@@ -132,6 +135,7 @@ namespace SenacJam.Gameplay.CameraSystem
             {
                 ApplyViewportsImmediate(_currentMode == CameraViewMode.Split);
                 UpdateDividerLayout();
+                UpdateLetterboxLayout();
             }
 
             if (_paused || _zoneEvaluationSuspended || Time.unscaledTime < _nextZoneEvaluation)
@@ -151,8 +155,8 @@ namespace SenacJam.Gameplay.CameraSystem
 
             _viewportTransition?.Kill();
 
-            if (_letterboxBackgroundObject != null)
-                Destroy(_letterboxBackgroundObject);
+            if (_letterboxCanvas != null)
+                Destroy(_letterboxCanvas.gameObject);
         }
 
         public void RegisterSubject(CameraSubject subject)
@@ -429,18 +433,72 @@ namespace SenacJam.Gameplay.CameraSystem
 
         private void EnsureLetterboxBackground()
         {
-            if (_letterboxBackgroundCamera != null)
+            if (_letterboxCanvas != null)
                 return;
 
-            _letterboxBackgroundObject = new GameObject("GameplayAreaBackground");
-            _letterboxBackgroundObject.transform.SetParent(transform, worldPositionStays: false);
+            GameObject canvasObject = new GameObject(
+                "GameplayAreaLetterbox",
+                typeof(RectTransform),
+                typeof(Canvas),
+                typeof(CanvasScaler));
+            canvasObject.transform.SetParent(transform, worldPositionStays: false);
 
-            _letterboxBackgroundCamera = _letterboxBackgroundObject.AddComponent<Camera>();
-            _letterboxBackgroundCamera.clearFlags = CameraClearFlags.SolidColor;
-            _letterboxBackgroundCamera.backgroundColor = Color.black;
-            _letterboxBackgroundCamera.cullingMask = 0;
-            _letterboxBackgroundCamera.depth = -100f;
-            _letterboxBackgroundCamera.rect = new Rect(0f, 0f, 1f, 1f);
+            _letterboxCanvas = canvasObject.GetComponent<Canvas>();
+            _letterboxCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _letterboxCanvas.sortingOrder = 50;
+
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            _letterboxLeft = CreateLetterboxPanel(canvasObject.transform, "Left");
+            _letterboxRight = CreateLetterboxPanel(canvasObject.transform, "Right");
+            _letterboxTop = CreateLetterboxPanel(canvasObject.transform, "Top");
+            _letterboxBottom = CreateLetterboxPanel(canvasObject.transform, "Bottom");
+
+            UpdateLetterboxLayout();
+        }
+
+        private Image CreateLetterboxPanel(Transform parent, string panelName)
+        {
+            GameObject panel = new GameObject(
+                panelName,
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(Image));
+            panel.transform.SetParent(parent, worldPositionStays: false);
+
+            Image image = panel.GetComponent<Image>();
+            image.color = Color.black;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private void UpdateLetterboxLayout()
+        {
+            if (_letterboxCanvas == null)
+                return;
+
+            Rect gameplay = GetGameplayViewport();
+            SetPanelAnchors(_letterboxLeft, 0f, 0f, gameplay.x, 1f);
+            SetPanelAnchors(_letterboxRight, gameplay.xMax, 0f, 1f, 1f);
+            SetPanelAnchors(_letterboxTop, gameplay.x, gameplay.yMax, gameplay.xMax, 1f);
+            SetPanelAnchors(_letterboxBottom, gameplay.x, 0f, gameplay.xMax, gameplay.y);
+        }
+
+        private static void SetPanelAnchors(Image panel, float minX, float minY,
+            float maxX, float maxY)
+        {
+            if (panel == null)
+                return;
+
+            RectTransform rect = panel.rectTransform;
+            rect.anchorMin = new Vector2(minX, minY);
+            rect.anchorMax = new Vector2(maxX, maxY);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
         }
 
         private Rect GetGameplayViewport()

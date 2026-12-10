@@ -15,11 +15,11 @@ namespace SenacJam.Gameplay.Magnetic
         private bool _instantPermanentInteraction;
 
         public MagneticColor RequiredColor => requiredColor;
-        public bool IsInstantInteraction => _instantPermanentInteraction;
+        public bool IsInstantInteraction => _instantPermanentInteraction || (_cargo != null && _cargo.HasRoute);
         public MagneticCargo Cargo => _cargo;
         public bool IsAvailable => isActiveAndEnabled &&
             (_instantPermanentInteraction || _cargo != null) &&
-            (_cargo == null || !_cargo.IsAccepted) &&
+            (_cargo == null || (_cargo.HasRoute ? _cargo.CanStartRoute : !_cargo.IsAccepted)) &&
             (!_consumed || !consumeOnInteraction) &&
             _activeInteractor == null;
 
@@ -56,7 +56,8 @@ namespace SenacJam.Gameplay.Magnetic
             {
                 if (consumeOnInteraction)
                     _consumed = true;
-                _activeInteractor = interactor;
+                if (!IsInstantInteraction)
+                    _activeInteractor = interactor;
             }
             if (!_instantPermanentInteraction)
                 _cargo?.BeginMagnetControl();

@@ -192,6 +192,7 @@ namespace SenacJam.Gameplay.Persistence
                     position = new Vector3Data(cargo.Body.position),
                     rotation = new QuaternionData(cargo.Body.rotation),
                     accepted = cargo.IsAccepted,
+                    routeIndex = cargo.RouteIndex,
                     valid = true
                 };
                 if (!cargoData.position.IsFinite || !cargoData.rotation.IsFinite ||
@@ -263,7 +264,7 @@ namespace SenacJam.Gameplay.Persistence
                     continue;
                 Transform socketPoint = FindSocketPoint(state.socketId);
                 cargo.RestoreState(state.position.ToVector3(), state.rotation.ToQuaternion(),
-                    state.accepted, socketPoint);
+                    state.accepted, socketPoint, state.routeIndex);
             }
             RestoreRobot(_robotA, data.robotA);
             RestoreRobot(_robotV, data.robotV);

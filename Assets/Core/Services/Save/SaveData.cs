@@ -64,6 +64,7 @@ namespace SenacJam.Core.Services.Save
         public Vector3Data position;
         public QuaternionData rotation;
         public string socketId;
+        public int routeIndex;
         public bool accepted;
         public bool valid;
     }

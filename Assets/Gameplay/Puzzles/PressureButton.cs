@@ -12,6 +12,7 @@ namespace SenacJam.Gameplay.Puzzles
     public sealed class PressureButton : MonoBehaviour
     {
         [SerializeField] private MagneticColor requiredColor = MagneticColor.Blue;
+        [SerializeField] private GameObject requiredOccupant;
         [SerializeField] private PuzzleDoor[] doors;
         [SerializeField] private UnityEvent onPressed;
         [SerializeField] private UnityEvent onReleased;
@@ -88,6 +89,8 @@ namespace SenacJam.Gameplay.Puzzles
 
         private bool Accepts(GameObject weight)
         {
+            if (requiredOccupant != null && weight != requiredOccupant)
+                return false;
             PressureButtonWeight markedWeight = weight.GetComponentInChildren<PressureButtonWeight>();
             if (markedWeight != null)
                 return markedWeight.isActiveAndEnabled &&

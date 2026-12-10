@@ -6621,6 +6621,11 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 8526559621906868193, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
   m_PrefabInstance: {fileID: 6191999301660146421}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &976396361 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7608025008667970690, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+  m_PrefabInstance: {fileID: 2702299434757572253}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &976863821 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1000000000000000, guid: d6e7f8091a0b23456789abcdef012345, type: 3}
@@ -6776,21 +6781,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be2b0562de9f4da4486385a7322b1272, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RobotFootstepAudio
-  passosA:
+  passosSozinho:
     Guid:
       Data1: -1671535127
       Data2: 1270495230
       Data3: 859659963
       Data4: 1100673836
     Path: event:/PERSONAGENS/A/A_passos
-  passosV:
-    Guid:
-      Data1: 1790854224
-      Data2: 1203865021
-      Data3: 972151969
-      Data4: -1812828788
-    Path: event:/PERSONAGENS/V/V_passos
-  passosAV:
+  passosAcoplado:
     Guid:
       Data1: -7646207
       Data2: 1235807644
@@ -9506,6 +9504,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 5.1850696, y: 0.5881616, z: 7.119063}
   m_Center: {x: 0, y: 0.1712848, z: 0}
+--- !u!114 &1695763137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1452189564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be2b0562de9f4da4486385a7322b1272, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RobotFootstepAudio
+  passosSozinho:
+    Guid:
+      Data1: 1790854224
+      Data2: 1203865021
+      Data3: 972151969
+      Data4: -1812828788
+    Path: event:/PERSONAGENS/V/V_passos
+  passosAcoplado:
+    Guid:
+      Data1: -7646207
+      Data2: 1235807644
+      Data3: -874765160
+      Data4: -1331129262
+    Path: event:/PERSONAGENS/AV/AV_passos
+  minStepInterval: 0.15
 --- !u!1 &1696975039 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1975708730090023573, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
@@ -10551,6 +10576,18 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7124398580571379256, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
   m_PrefabInstance: {fileID: 2702299434757572253}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2000336473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 976396361}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8b8e68549987f8448f7db786c0a6944, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RobotStepEventRelay
 --- !u!1 &2014495651
 GameObject:
   m_ObjectHideFlags: 0
@@ -11175,7 +11212,13 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7124398580571379256, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 374503052}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6685526385584799225, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1695763137}
+    - targetCorrespondingSourceObject: {fileID: 7608025008667970690, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2000336473}
   m_SourcePrefab: {fileID: 100100000, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
 --- !u!1001 &6191999301660146421
 PrefabInstance:

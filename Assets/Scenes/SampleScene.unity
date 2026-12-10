@@ -3403,7 +3403,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RobotCombinationAudio
   combinationController: {fileID: 554382372}
-  audioTarget: {fileID: 0}
+  audioTarget: {fileID: 1452189572}
   avTransformEvent:
     Guid:
       Data1: -1155467246
@@ -5364,6 +5364,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -3819066193600098174, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 19.4
+      objectReference: {fileID: 0}
+    - target: {fileID: -3819066193600098174, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -37.7
+      objectReference: {fileID: 0}
     - target: {fileID: -1853094968961178454, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -5395,6 +5403,14 @@ PrefabInstance:
     - target: {fileID: 2566078240070660225, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 4485661247179125361, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 22.782352
+      objectReference: {fileID: 0}
+    - target: {fileID: 4485661247179125361, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -39.816788
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10797,6 +10813,10 @@ PrefabInstance:
     - target: {fileID: 1042491247730597477, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1350894561753679596, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: environmentBusPath
+      value: bus:/Environment
       objectReference: {fileID: 0}
     - target: {fileID: 1456855497546788085, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y

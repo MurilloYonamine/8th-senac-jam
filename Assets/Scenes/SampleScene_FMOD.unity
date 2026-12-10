@@ -52026,6 +52026,46 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Path
+      value: event:/UI_pause
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Path
+      value: event:/UI_despause
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data1
+      value: 903030710
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data2
+      value: 1108860843
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data3
+      value: -2031155284
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data4
+      value: 1974544285
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data1
+      value: -1961449558
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data2
+      value: 1226796245
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data3
+      value: -491894133
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data4
+      value: 1364166032
+      objectReference: {fileID: 0}
     - target: {fileID: 929493691933865784, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -77276,7 +77316,7 @@ Transform:
   m_GameObject: {fileID: 2014495651}
   serializedVersion: 2
   m_LocalRotation: {x: 0.20306313, y: -0.50002134, z: 0.12189206, w: 0.8329984}
-  m_LocalPosition: {x: -74.100006, y: 35.2, z: -54.1}
+  m_LocalPosition: {x: -66.76, y: 39.51, z: -58.010002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -77347,7 +77387,7 @@ Camera:
     height: 1
   near clip plane: 0.1
   far clip plane: 100000
-  field of view: 76.44382
+  field of view: 52.69303
   orthographic: 0
   orthographic size: 10
   m_Depth: 0

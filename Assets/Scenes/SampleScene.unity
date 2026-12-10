@@ -10790,6 +10790,46 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Path
+      value: event:/UI_pause
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Path
+      value: event:/UI_despause
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data1
+      value: 903030710
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data2
+      value: 1108860843
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data3
+      value: -2031155284
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiPausaEvent.Guid.Data4
+      value: 1974544285
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data1
+      value: -1961449558
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data2
+      value: 1226796245
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data3
+      value: -491894133
+      objectReference: {fileID: 0}
+    - target: {fileID: 537020087571851167, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
+      propertyPath: uiDespausaEvent.Guid.Data4
+      value: 1364166032
+      objectReference: {fileID: 0}
     - target: {fileID: 929493691933865784, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

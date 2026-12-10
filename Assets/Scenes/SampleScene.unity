@@ -5426,6 +5426,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4986908136698467057, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -3819066193600098174, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
       propertyPath: m_LocalPosition.x
       value: 19.4
@@ -8229,35 +8233,6 @@ MonoBehaviour:
       Data4: 1747399658
     Path: event:/PERSONAGENS/A/A_beepIntro
   minMoveThreshold: 0.05
---- !u!114 &992435510
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 76580395}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: be2b0562de9f4da4486385a7322b1272, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RobotFootstepAudio
-  passosSozinho:
-    Guid:
-      Data1: -1671535127
-      Data2: 1270495230
-      Data3: 859659963
-      Data4: 1100673836
-    Path: event:/PERSONAGENS/A/A_passos
-  passosAV:
-    Guid:
-      Data1: -7646207
-      Data2: 1235807644
-      Data3: -874765160
-      Data4: -1331129262
-    Path: event:/PERSONAGENS/AV/AV_passos
-  combinationController: {fileID: 554382372}
-  isBaseRobotWhenCombined: 0
-  minStepInterval: 0.15
 --- !u!1 &1003392391
 GameObject:
   m_ObjectHideFlags: 0
@@ -10890,67 +10865,67 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2221977182873517217, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2221977182873517217, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2221977182873517217, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 150
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2221977182873517217, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3265685681057418903, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3265685681057418903, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3265685681057418903, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 500
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3265685681057418903, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3347286728404339252, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3347286728404339252, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3347286728404339252, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 500
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3347286728404339252, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3431634243997284324, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3431634243997284324, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3431634243997284324, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 500
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3431634243997284324, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4194170032333487986, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_Name
@@ -10958,35 +10933,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4253830222999138569, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4253830222999138569, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4253830222999138569, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 150
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4253830222999138569, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5165839361135558419, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5165839361135558419, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5165839361135558419, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 500
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5165839361135558419, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5308785178780399824, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
@@ -10998,35 +10973,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6605635164110259049, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6605635164110259049, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6605635164110259049, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 150
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6605635164110259049, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6888093385006841718, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6888093385006841718, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6888093385006841718, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 150
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6888093385006841718, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -20
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6970295643330011979, guid: 9fad96883020e944d80035c3380c0b0d, type: 3}
       propertyPath: m_Pivot.x
@@ -12561,35 +12536,6 @@ MonoBehaviour:
       Data4: -58235827
     Path: event:/PERSONAGENS/V/V_beepIntro
   minMoveThreshold: 0.05
---- !u!114 &1695763145
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1452189564}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: be2b0562de9f4da4486385a7322b1272, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RobotFootstepAudio
-  passosSozinho:
-    Guid:
-      Data1: 1790854224
-      Data2: 1203865021
-      Data3: 972151969
-      Data4: -1812828788
-    Path: event:/PERSONAGENS/V/V_passos
-  passosAV:
-    Guid:
-      Data1: -7646207
-      Data2: 1235807644
-      Data3: -874765160
-      Data4: -1331129262
-    Path: event:/PERSONAGENS/AV/AV_passos
-  combinationController: {fileID: 554382372}
-  isBaseRobotWhenCombined: 1
-  minStepInterval: 0.15
 --- !u!1 &1696975039 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1975708730090023573, guid: 1a6418aab4129be4492fa595c2941019, type: 3}
@@ -15864,9 +15810,49 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosAV.Path
+      value: event:/PERSONAGENS/AV/AV_passos
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosSozinho.Path
+      value: event:/PERSONAGENS/A/A_passos
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosAV.Guid.Data1
+      value: -7646207
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosAV.Guid.Data2
+      value: 1235807644
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosAV.Guid.Data3
+      value: -874765160
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosAV.Guid.Data4
+      value: -1331129262
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
       propertyPath: combinationController
       value: 
       objectReference: {fileID: 554382372}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosSozinho.Guid.Data1
+      value: -1671535127
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosSozinho.Guid.Data2
+      value: 1270495230
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosSozinho.Guid.Data3
+      value: 859659963
+      objectReference: {fileID: 0}
+    - target: {fileID: 6637749358362719439, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
+      propertyPath: passosSozinho.Guid.Data4
+      value: 1100673836
+      objectReference: {fileID: 0}
     - target: {fileID: 6685526385584799225, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
       propertyPath: m_Name
       value: Robot A - Pernocas
@@ -15876,9 +15862,6 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 6685526385584799225, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1695763145}
     - targetCorrespondingSourceObject: {fileID: 6685526385584799225, guid: b409526e612c0fd4982d1ed5589eb84e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1695763144}
@@ -15895,9 +15878,53 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosAV.Path
+      value: event:/PERSONAGENS/AV/AV_passos
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosSozinho.Path
+      value: event:/PERSONAGENS/V/V_passos
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosAV.Guid.Data1
+      value: -7646207
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosAV.Guid.Data2
+      value: 1235807644
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosAV.Guid.Data3
+      value: -874765160
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosAV.Guid.Data4
+      value: -1331129262
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
       propertyPath: combinationController
       value: 
       objectReference: {fileID: 554382372}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: isBaseRobotWhenCombined
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosSozinho.Guid.Data1
+      value: 1790854224
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosSozinho.Guid.Data2
+      value: 1203865021
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosSozinho.Guid.Data3
+      value: 972151969
+      objectReference: {fileID: 0}
+    - target: {fileID: 766952632467145698, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
+      propertyPath: passosSozinho.Guid.Data4
+      value: -1812828788
+      objectReference: {fileID: 0}
     - target: {fileID: 3433385505283332899, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
       propertyPath: m_Name
       value: Robot V - Maozinha
@@ -15955,9 +15982,6 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 3433385505283332899, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 992435510}
     - targetCorrespondingSourceObject: {fileID: 3433385505283332899, guid: 9cb16858e3746844985ff73210c711f5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 992435509}

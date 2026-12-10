@@ -15,7 +15,7 @@ namespace SenacJam.Gameplay.Magnetic
         private bool _instantPermanentInteraction;
 
         public MagneticColor RequiredColor => requiredColor;
-        public bool IsInstantInteraction => _instantPermanentInteraction || (_cargo != null && _cargo.HasRoute);
+        public bool IsInstantInteraction => _instantPermanentInteraction || (_cargo != null && _cargo.FollowsRouteAutomatically);
         public MagneticCargo Cargo => _cargo;
         public bool IsAvailable => isActiveAndEnabled &&
             (_instantPermanentInteraction || _cargo != null) &&

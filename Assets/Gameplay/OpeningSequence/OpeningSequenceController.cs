@@ -115,6 +115,9 @@ namespace SenacJam.Gameplay.OpeningSequence
                 isCompleted = _isCompleted
             };
             state.completedStageIds.AddRange(_completedStageIds);
+            state.satisfiedConditions.AddRange(_satisfiedConditions);
+            state.distanceA = _distanceA;
+            state.distanceV = _distanceV;
             return state;
         }
 
@@ -155,9 +158,11 @@ namespace SenacJam.Gameplay.OpeningSequence
 
             _currentStageIndex = state.currentStageIndex;
             _isCompleted = state.isCompleted;
-            _distanceA = 0f;
-            _distanceV = 0f;
+            _distanceA = state.distanceA;
+            _distanceV = state.distanceV;
             _satisfiedConditions.Clear();
+            if (state.satisfiedConditions != null)
+                _satisfiedConditions.UnionWith(state.satisfiedConditions);
             RefreshAfterRestore();
         }
 
@@ -238,6 +243,14 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         private void SeedPermanentConditions()
         {
+            foreach (var cargo in FindObjectsByType<MagneticCargo>(FindObjectsSortMode.None))
+            {
+                if (!cargo.IsAccepted) continue;
+                var color = cargo.GetComponent<MagneticInteractionTarget>().RequiredColor;
+                var interaction = color == MagneticColor.Blue ? OpeningStageConditionType.MagneticA :
+                    color == MagneticColor.Red ? OpeningStageConditionType.MagneticV : OpeningStageConditionType.MagneticAV;
+                MarkTargetCondition(interaction, cargo.gameObject);
+            }
             for (int i = 0; i < _levers.Length; i++)
                 if (_levers[i] != null && _levers[i].IsActivated)
                     MarkTargetCondition(OpeningStageConditionType.LeverActivated, _levers[i].gameObject);
@@ -434,8 +447,10 @@ namespace SenacJam.Gameplay.OpeningSequence
 
         private void RefreshAfterRestore()
         {
+            HidePresentations();
             if (!_started || _isCompleted)
                 return;
+            SeedPermanentConditions();
             ActivateCurrentStage();
         }
 

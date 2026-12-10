@@ -92,7 +92,8 @@ namespace SenacJam.Gameplay.Magnetic
 
             if (_activeTarget != null)
             {
-                if (Vector3.Distance(GetInteractionOrigin(), _activeTarget.transform.position) > maxControlDistance)
+                if (_activeTarget.Cargo.IsAccepted ||
+                    Vector3.Distance(GetInteractionOrigin(), _activeTarget.transform.position) > maxControlDistance)
                 {
                     EndInteraction();
                     return;

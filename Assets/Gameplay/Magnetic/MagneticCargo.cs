@@ -20,6 +20,8 @@ namespace SenacJam.Gameplay.Magnetic
         [SerializeField] private Transform plannedDestination;
         [Tooltip("Percurso automático em ordem. A carga para em cada socket até a próxima ativação.")]
         [SerializeField] private Transform[] route = Array.Empty<Transform>();
+        [Tooltip("Se ativado, a caixa percorre a rota sozinha. Desativado, o jogador a guia com o analógico.")]
+        [SerializeField] private bool followRouteAutomatically;
         [SerializeField] private PuzzleDoor departureDoor;
         [SerializeField, Min(0f)] private float destinationTolerance = 0.2f;
 
@@ -29,6 +31,7 @@ namespace SenacJam.Gameplay.Magnetic
         public Rigidbody Body => _body;
         public bool IsAccepted { get; private set; }
         public bool HasRoute => route != null && route.Length > 0;
+        public bool FollowsRouteAutomatically => HasRoute && followRouteAutomatically;
         public int RouteIndex { get; private set; }
         public Transform PlannedDestination => HasRoute ? route[RouteIndex] : plannedDestination;
         public bool CanStartRoute
@@ -87,7 +90,7 @@ namespace SenacJam.Gameplay.Magnetic
             if (!_isMagneticallyControlled || IsAccepted || _body.isKinematic)
                 return;
 
-            if (HasRoute)
+            if (FollowsRouteAutomatically)
             {
                 Transform point = PlannedDestination;
                 Vector3 delta = point.position - _body.position;
@@ -113,6 +116,11 @@ namespace SenacJam.Gameplay.Magnetic
             }
             if (IsAccepted)
                 return;
+
+            // No controle manual só os encaixes importam; o jogador escolhe o caminho.
+            if (HasRoute && !followRouteAutomatically)
+                while (RouteIndex + 1 < route.Length && route[RouteIndex].GetComponentInParent<MagneticSocket>() == null)
+                    RouteIndex++;
 
             // TODO PEDRO: Coloca o audio aqui — ferro sendo arrastado, com variações.
             _isMagneticallyControlled = true;

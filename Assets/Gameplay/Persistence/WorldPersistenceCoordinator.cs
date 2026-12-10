@@ -236,7 +236,6 @@ namespace SenacJam.Gameplay.Persistence
         private void Restore(SaveData data)
         {
             SaveData rollback = !_restoringFallback ? CaptureWorld(false) : null;
-            _openingSequence?.RestoreProgress(data.openingSequence);
             foreach (RobotPartCollectible part in _parts)
                 if (part != null && data.collectedPartIds.Contains(part.PartId))
                     part.RestoreCollected();
@@ -270,6 +269,9 @@ namespace SenacJam.Gameplay.Persistence
             RestoreRobot(_robotV, data.robotV);
             foreach (PressureButton button in _pressureButtons)
                 button?.RestorePressed();
+            foreach (PuzzleDoor door in _doors)
+                door?.FinishRestore();
+            _openingSequence?.RestoreProgress(data.openingSequence);
             if (data.isGameCompleted)
                 foreach (RobotEscapeExit exit in _escapeExits)
                     exit?.RestoreVictory();

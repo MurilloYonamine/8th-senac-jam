@@ -163,6 +163,7 @@ namespace SenacJam.Gameplay.Puzzles
         public void RestorePressed()
         {
             _restoring = true;
+            _isPressed = false;
             _trackedColliders.Clear();
             _occupants.Clear();
             if (_trigger == null)
@@ -171,7 +172,7 @@ namespace SenacJam.Gameplay.Puzzles
             {
                 Bounds bounds = _trigger.bounds;
                 Collider[] colliders = Physics.OverlapBox(
-                    bounds.center, bounds.extents, _trigger.transform.rotation,
+                    bounds.center, bounds.extents, Quaternion.identity,
                     ~0, QueryTriggerInteraction.Collide);
                 foreach (Collider collider in colliders)
                 {

@@ -45,6 +45,9 @@ namespace SenacJam.Core.Services.Save
         public string sequenceId;
         public int currentStageIndex;
         public List<string> completedStageIds = new List<string>();
+        public List<string> satisfiedConditions = new List<string>();
+        public float distanceA;
+        public float distanceV;
         public bool isCompleted;
     }
 

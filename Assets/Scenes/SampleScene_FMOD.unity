@@ -22518,6 +22518,7 @@ GameObject:
   - component: {fileID: 554382372}
   - component: {fileID: 554382374}
   - component: {fileID: 554382375}
+  - component: {fileID: 554382376}
   m_Layer: 0
   m_Name: RobotCombinationController
   m_TagString: Untagged
@@ -22608,6 +22609,42 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SenacJam.Core::SenacJam.Core.Services.Save.SaveableEntity
   persistentId: 05c4da0edd864e5e998092f7cd0c4fbe
+--- !u!114 &554382376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 554382371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c248feaf1397c14085962969dd65306, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RobotCombinationAudio
+  combinationController: {fileID: 0}
+  audioTarget: {fileID: 1452189572}
+  avTransformEvent:
+    Guid:
+      Data1: -1155467246
+      Data2: 1314804273
+      Data3: -1879423855
+      Data4: -1030347163
+    Path: event:/PERSONAGENS/AV/AV_transform
+  avIntroBeepEvent:
+    Guid:
+      Data1: 1525372177
+      Data2: 1325272406
+      Data3: -1779306323
+      Data4: -1302531504
+    Path: event:/PERSONAGENS/AV/AV_beepIntro
+  avDestransformEvent:
+    Guid:
+      Data1: -396579703
+      Data2: 1321033994
+      Data3: -1530798161
+      Data4: -277184516
+    Path: event:/PERSONAGENS/AV/AV_destransform
+  playIntroBeepOnlyFirstTime: 0
 --- !u!43 &558447377
 Mesh:
   m_ObjectHideFlags: 0

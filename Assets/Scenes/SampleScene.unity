@@ -53954,7 +53954,7 @@ MonoBehaviour:
   outputCameraV: {fileID: 712679005}
   brainA: {fileID: 2014495654}
   brainV: {fileID: 712679004}
-  audioListenerA: {fileID: 2014495653}
+  audioListenerA: {fileID: 0}
   splitCanvas: {fileID: 868156083}
   splitDivider: {fileID: 1296683731}
   subjectA: {fileID: 76580396}
@@ -83346,8 +83346,8 @@ GameObject:
   - component: {fileID: 2014495652}
   - component: {fileID: 2014495655}
   - component: {fileID: 2014495654}
-  - component: {fileID: 2014495653}
   - component: {fileID: 2014495656}
+  - component: {fileID: 2014495657}
   m_Layer: 0
   m_Name: Output_A
   m_TagString: Untagged
@@ -83370,14 +83370,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1621260621}
   m_LocalEulerAnglesHint: {x: 16.45, y: 0, z: 0}
---- !u!81 &2014495653
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2014495651}
-  m_Enabled: 1
 --- !u!114 &2014495654
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83505,6 +83497,20 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &2014495657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2014495651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c6556701af9e04380698b89f691b6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioListener
+  nonRigidbodyVelocity: 0
+  attenuationObject: {fileID: 0}
 --- !u!1 &2021893464
 GameObject:
   m_ObjectHideFlags: 0

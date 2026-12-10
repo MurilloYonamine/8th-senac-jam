@@ -3,9 +3,10 @@
     "rootNamespace": "SenacJam.UI",
     "references": [
         "GUID:1cdee3dc8293434488594e69cbb9c767",
-        "Unity.InputSystem",
-        "Unity.TextMeshPro",
-        "GUID:5d6c9375640a5d346b980ba1f36a9766"
+        "GUID:75469ad4d38634e559750d17036d5f7c",
+        "GUID:6055be8ebefd69e48b49212b09b47b2f",
+        "GUID:5d6c9375640a5d346b980ba1f36a9766",
+        "GUID:0c752da273b17c547ae705acf0f2adf2"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -11,132 +11,119 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2b3c4d5e6f704112a3b4c5d6e7f80123, type: 3}
   m_Name: OpeningSequenceDefinition
-  m_EditorClassIdentifier:
-  sequenceId: opening-sequence-v1
+  m_EditorClassIdentifier: 
+  sequenceId: opening-sequence-v2-tutorial
   stages:
   - id: presentation
-    internalName: "Apresenta\xE7\xE3o"
-    tutorialText: "APRESENTA\xC7\xC3O"
-    tutorialCommand:
-    creditRole: "UMA PRODU\xC7\xC3O"
+    internalName: Apresentacao
+    tutorialText: APRESENTACAO
+    tutorialCommand: 
+    creditRole: UMA PRODUCAO
     creditName: 8TH SENAC JAM
     condition:
       type: 0
-      targetId:
+      targetId: 
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
-    waitForMinimumPresentation: 1
+    waitForMinimumPresentation: 0
   - id: move-a
-    internalName: "Movimenta\xE7\xE3o de A"
+    internalName: Movimentacao de A
     tutorialText: MOVER A
     tutorialCommand: '[L]'
-    creditRole: "PROGRAMA\xC7\xC3O"
+    creditRole: PROGRAMADOR
     creditName: MURILLO GOMES YONAMINE
     condition:
       type: 2
-      targetId:
+      targetId: 
       regionRequirement: 0
       requiredDistance: 1.25
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
   - id: move-v
-    internalName: "Movimenta\xE7\xE3o de V"
+    internalName: Movimentacao de V
     tutorialText: MOVER V
     tutorialCommand: '[R]'
-    creditRole: "FUN\xC7\xC3O V"
-    creditName: INTEGRANTE V
+    creditRole: MODELAGEM
+    creditName: HENRIQUE PEREIRA DIAS
     condition:
       type: 3
-      targetId:
+      targetId: 
       regionRequirement: 0
       requiredDistance: 1.25
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
   - id: magnetic-a
-    internalName: Magnetismo de A
-    tutorialText: MAGNETISMO DE A
+    internalName: Magnetismo de A - Caixa Azul
+    tutorialText: LEVE A CAIXA AZUL
     tutorialCommand: '[LT]'
-    creditRole: "FUN\xC7\xC3O A"
-    creditName: INTEGRANTE A
+    creditRole: SFX E MUSICA
+    creditName: PEDRO HENRIQUE SANTOS TEIXEIRA
     condition:
       type: 5
-      targetId:
+      targetId: tutorial-cargo-blue
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
   - id: magnetic-v
-    internalName: Magnetismo de V
-    tutorialText: MAGNETISMO DE V
+    internalName: Magnetismo de V - Caixa Vermelha
+    tutorialText: LEVE A CAIXA VERMELHA
     tutorialCommand: '[RT]'
-    creditRole: "FUN\xC7\xC3O V"
-    creditName: INTEGRANTE V
+    creditRole: MODELAGEM
+    creditName: ANTONIO HENRIQUE TADDEO CONFUORTO
     condition:
       type: 6
-      targetId:
+      targetId: tutorial-cargo-red
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
-  - id: lever
-    internalName: Alavancas
-    tutorialText: ALAVANCAS ABREM PORTAS PERMANENTEMENTE
-    tutorialCommand:
-    creditRole: "FUN\xC7\xC3O PUZZLE"
-    creditName: INTEGRANTE PUZZLE
-    condition:
-      type: 8
-      targetId:
-      regionRequirement: 0
-      requiredDistance: 0
-    minimumPresentationTime: 3
-    waitForMinimumPresentation: 1
-  - id: pressure-button
-    internalName: "Bot\xF5es de press\xE3o"
-    tutorialText: "UTILIZE PESO PARA ATIVAR OS BOT\xD5ES"
-    tutorialCommand:
-    creditRole:
-    creditName:
+  - id: pressure-blue
+    internalName: Caixa Azul na Placa Azul
+    tutorialText: ATIVE A PLACA AZUL
+    tutorialCommand: '[LT]'
+    creditRole: PUZZLE TUTORIAL
+    creditName: CAIXA AZUL
     condition:
       type: 9
-      targetId:
+      targetId: tutorial-socket-blue
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
-  - id: combine-av
-    internalName: "Combina\xE7\xE3o AV"
-    tutorialText: "APROXIME OS ROB\xD4S PARA COMBIN\xC1-LOS"
-    tutorialCommand: '[F]'
-    creditRole: "FUN\xC7\xC3O AV"
-    creditName: INTEGRANTE AV
+  - id: pressure-red
+    internalName: Caixa Vermelha na Placa Vermelha
+    tutorialText: ATIVE A PLACA VERMELHA
+    tutorialCommand: '[RT]'
+    creditRole: PUZZLE TUTORIAL
+    creditName: CAIXA VERMELHA
     condition:
-      type: 11
-      targetId:
+      type: 9
+      targetId: tutorial-socket-red
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
-  - id: magnetic-av
-    internalName: Magnetismo AV
-    tutorialText: AV INTERAGE COM OBJETOS ROXOS
-    tutorialCommand: '[LT + RT]'
-    creditRole:
-    creditName:
+  - id: door-open
+    internalName: Portao do Tutorial
+    tutorialText: AS DUAS PLACAS ATIVADAS - PORTAO ABERTO
+    tutorialCommand: 
+    creditRole: PUZZLE TUTORIAL
+    creditName: PORTAO FIM TUTORIAL
     condition:
-      type: 7
-      targetId:
+      type: 10
+      targetId: tutorial-gate
       regionRequirement: 0
       requiredDistance: 0
     minimumPresentationTime: 3
     waitForMinimumPresentation: 1
   - id: title
-    internalName: "T\xEDtulo"
-    tutorialText:
-    tutorialCommand:
+    internalName: Titulo
+    tutorialText: 
+    tutorialCommand: 
     creditRole: APRESENTA
-    creditName: "T\xCDTULO DO JOGO"
+    creditName: TITULO DO JOGO
     condition:
       type: 1
       targetId: opening-title

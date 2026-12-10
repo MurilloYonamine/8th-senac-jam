@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -14,6 +15,9 @@ namespace SenacJam.Gameplay.Puzzles
     {
         [SerializeField, Min(0f)] private float closeDelay = 3f;
         [SerializeField, Min(0f)] private float configuredOpenDuration = 3f;
+        [SerializeField, Min(0f)] private float verticalOpenDistance = 5f;
+        [SerializeField, Min(0f)] private float verticalOpenDuration = 1.5f;
+        [SerializeField] private PressureButton[] permanentPressureButtons = Array.Empty<PressureButton>();
         [SerializeField] private Animator animator;
         [SerializeField] private string animatorOpenParameter = "Open";
         [SerializeField] private UnityEvent onOpened;
@@ -23,8 +27,11 @@ namespace SenacJam.Gameplay.Puzzles
         private readonly HashSet<UnityEngine.Object> _pressureSources =
             new HashSet<UnityEngine.Object>();
         private Coroutine _closeRoutine;
+        private Tween _movementTween;
+        private Vector3 _closedLocalPosition;
         private bool _isOpen;
         private bool _isPermanent;
+        private bool _hasClosedLocalPosition;
 
         public bool IsOpen => _isOpen;
         public bool IsPermanent => _isPermanent;
@@ -34,6 +41,18 @@ namespace SenacJam.Gameplay.Puzzles
         public event Action Closed;
         public event Action<PuzzleDoor> OpenedWith;
         public event Action<PuzzleDoor> ClosedWith;
+
+        /// <summary>
+        /// Clears transient and permanent state before a persistence snapshot is applied.
+        /// The saved state is applied immediately afterwards by WorldPersistenceCoordinator.
+        /// </summary>
+        public void ResetForRestore()
+        {
+            _isPermanent = false;
+            _pressureSources.Clear();
+            CancelClose();
+            SetOpen(false);
+        }
 
         public void RestorePermanent()
         {
@@ -80,6 +99,13 @@ namespace SenacJam.Gameplay.Puzzles
             {
                 _pressureSources.Add(source);
                 CancelClose();
+                if (HasPermanentPressureRequirement)
+                {
+                    if (ArePermanentPressureButtonsPressed())
+                        OpenPermanently();
+                    return;
+                }
+
                 SetOpen(true);
                 onCloseCountdown?.Invoke(0f);
                 return;
@@ -120,12 +146,16 @@ namespace SenacJam.Gameplay.Puzzles
 
         private void SetOpen(bool open)
         {
-            if (_isOpen == open)
-                return;
+            bool changed = _isOpen != open;
             _isOpen = open;
             // TODO PEDRO: Coloca o audio aqui — porta de ferro abrindo/fechando.
             if (animator != null && !string.IsNullOrEmpty(animatorOpenParameter))
                 animator.SetBool(animatorOpenParameter, open);
+
+            AnimateVertically(open);
+            if (!changed)
+                return;
+
             if (open)
             {
                 onOpened?.Invoke();
@@ -140,9 +170,55 @@ namespace SenacJam.Gameplay.Puzzles
             }
         }
 
+        private void Awake()
+        {
+            _closedLocalPosition = transform.localPosition;
+            _hasClosedLocalPosition = true;
+        }
+
+        private bool HasPermanentPressureRequirement =>
+            permanentPressureButtons != null && permanentPressureButtons.Length > 0;
+
+        private bool ArePermanentPressureButtonsPressed()
+        {
+            for (int i = 0; i < permanentPressureButtons.Length; i++)
+            {
+                if (permanentPressureButtons[i] == null ||
+                    !permanentPressureButtons[i].IsPressed)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private void AnimateVertically(bool open)
+        {
+            if (!_hasClosedLocalPosition)
+            {
+                _closedLocalPosition = transform.localPosition;
+                _hasClosedLocalPosition = true;
+            }
+
+            Vector3 destination = _closedLocalPosition +
+                (open ? Vector3.up * verticalOpenDistance : Vector3.zero);
+            if (Vector3.SqrMagnitude(transform.localPosition - destination) < 0.0001f)
+            {
+                _movementTween?.Kill();
+                _movementTween = null;
+                return;
+            }
+
+            _movementTween?.Kill();
+            _movementTween = transform.DOLocalMove(destination, verticalOpenDuration)
+                .SetEase(Ease.InOutSine)
+                .OnComplete(() => _movementTween = null);
+        }
+
         private void OnDisable()
         {
             CancelClose();
+            _movementTween?.Kill();
+            _movementTween = null;
             _pressureSources.Clear();
         }
     }

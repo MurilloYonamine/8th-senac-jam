@@ -18,6 +18,8 @@ namespace SenacJam.Gameplay.CameraSystem
     [DisallowMultipleComponent]
     public sealed class CameraService : MonoBehaviour, ICameraService, IPausable
     {
+        private const float GameplayAspect = 4f / 3f;
+
         [Header("Saídas")]
         [SerializeField] private Camera outputCameraA;
         [SerializeField] private Camera outputCameraV;
@@ -52,6 +54,13 @@ namespace SenacJam.Gameplay.CameraSystem
         private bool _zoneEvaluationSuspended;
         private Sequence _viewportTransition;
         private CameraViewMode _currentMode = CameraViewMode.Shared;
+        private int _lastScreenWidth;
+        private int _lastScreenHeight;
+        private Canvas _letterboxCanvas;
+        private Image _letterboxLeft;
+        private Image _letterboxRight;
+        private Image _letterboxTop;
+        private Image _letterboxBottom;
 
         public CameraViewMode CurrentMode => _currentMode;
         public CameraZone CurrentZoneA => _lastZoneA;
@@ -97,6 +106,7 @@ namespace SenacJam.Gameplay.CameraSystem
         private void Awake()
         {
             ServiceLocator.Register<ICameraService>(this, replaceExisting: true);
+            EnsureLetterboxBackground();
 
             if (zones == null || zones.Length == 0)
                 zones = GetComponentsInChildren<CameraZone>(includeInactive: true);
@@ -113,6 +123,7 @@ namespace SenacJam.Gameplay.CameraSystem
             ConfigureBrain(brainA);
             ConfigureBrain(brainV);
             ConfigureOutputCameras();
+            UpdateDividerLayout();
 
             _combined = startCombined;
             EvaluateZones(force: true);
@@ -120,6 +131,13 @@ namespace SenacJam.Gameplay.CameraSystem
 
         private void Update()
         {
+            if (Screen.width != _lastScreenWidth || Screen.height != _lastScreenHeight)
+            {
+                ApplyViewportsImmediate(_currentMode == CameraViewMode.Split);
+                UpdateDividerLayout();
+                UpdateLetterboxLayout();
+            }
+
             if (_paused || _zoneEvaluationSuspended || Time.unscaledTime < _nextZoneEvaluation)
                 return;
 
@@ -136,6 +154,9 @@ namespace SenacJam.Gameplay.CameraSystem
                 ServiceLocator.Unregister<ICameraService>();
 
             _viewportTransition?.Kill();
+
+            if (_letterboxCanvas != null)
+                Destroy(_letterboxCanvas.gameObject);
         }
 
         public void RegisterSubject(CameraSubject subject)
@@ -313,20 +334,42 @@ namespace SenacJam.Gameplay.CameraSystem
 
         private void ConfigureOutputCameras()
         {
+            EnsureLetterboxBackground();
+
             if (outputCameraA != null)
             {
-                outputCameraA.rect = new Rect(0f, 0f, 1f, 1f);
+                ConfigureOutputCamera(outputCameraA);
+                outputCameraA.rect = GetGameplayViewport();
                 if (brainA == null) brainA = outputCameraA.GetComponent<CinemachineBrain>();
                 if (audioListenerA == null) audioListenerA = outputCameraA.GetComponent<AudioListener>();
             }
 
             if (outputCameraV != null)
             {
-                outputCameraV.rect = new Rect(1f, 0f, 0f, 1f);
+                ConfigureOutputCamera(outputCameraV);
+                outputCameraV.rect = GetSplitViewport(isSecondViewport: true);
                 outputCameraV.gameObject.SetActive(false);
                 if (brainV == null) brainV = outputCameraV.GetComponent<CinemachineBrain>();
                 AudioListener listener = outputCameraV.GetComponent<AudioListener>();
                 if (listener != null) listener.enabled = false;
+            }
+
+            DisableImportedModelCameras();
+        }
+
+        private void DisableImportedModelCameras()
+        {
+            Camera[] cameras = FindObjectsByType<Camera>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+
+            for (int i = 0; i < cameras.Length; i++)
+            {
+                Camera camera = cameras[i];
+                if (camera == null || camera == outputCameraA || camera == outputCameraV)
+                    continue;
+
+                camera.enabled = false;
             }
         }
 
@@ -336,8 +379,8 @@ namespace SenacJam.Gameplay.CameraSystem
 
             _viewportTransition?.Kill();
             float duration = splitTransitionDuration;
-            Rect targetA = split ? new Rect(0f, 0f, 0.5f, 1f) : new Rect(0f, 0f, 1f, 1f);
-            Rect targetV = new Rect(0.5f, 0f, 0.5f, 1f);
+            Rect targetA = GetSplitViewport(false, split);
+            Rect targetV = GetSplitViewport(true, split);
             bool shouldShowV = split && outputCameraV != null;
 
             if (shouldShowV)
@@ -385,20 +428,139 @@ namespace SenacJam.Gameplay.CameraSystem
         {
             if (outputCameraA == null) return;
             _viewportTransition?.Kill();
-            outputCameraA.rect = split
-                ? new Rect(0f, 0f, 0.5f, 1f)
-                : new Rect(0f, 0f, 1f, 1f);
+            outputCameraA.rect = GetSplitViewport(false, split);
             bool showV = split && outputCameraV != null;
             if (outputCameraV != null)
             {
-                outputCameraV.rect = new Rect(0.5f, 0f, 0.5f, 1f);
+                outputCameraV.rect = GetSplitViewport(true, split);
                 outputCameraV.gameObject.SetActive(showV);
             }
             if (splitCanvas != null)
                 splitCanvas.gameObject.SetActive(split);
+            UpdateDividerLayout();
             if (splitDivider != null)
                 splitDivider.sizeDelta = new Vector2(split ? dividerWidth : 0f,
                     splitDivider.sizeDelta.y);
+        }
+
+        private void ConfigureOutputCamera(Camera outputCamera)
+        {
+            outputCamera.clearFlags = CameraClearFlags.SolidColor;
+            outputCamera.backgroundColor = Color.black;
+        }
+
+        private void EnsureLetterboxBackground()
+        {
+            if (_letterboxCanvas != null)
+                return;
+
+            GameObject canvasObject = new GameObject(
+                "GameplayAreaLetterbox",
+                typeof(RectTransform),
+                typeof(Canvas),
+                typeof(CanvasScaler));
+            canvasObject.transform.SetParent(transform, worldPositionStays: false);
+
+            _letterboxCanvas = canvasObject.GetComponent<Canvas>();
+            _letterboxCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _letterboxCanvas.sortingOrder = 50;
+
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            _letterboxLeft = CreateLetterboxPanel(canvasObject.transform, "Left");
+            _letterboxRight = CreateLetterboxPanel(canvasObject.transform, "Right");
+            _letterboxTop = CreateLetterboxPanel(canvasObject.transform, "Top");
+            _letterboxBottom = CreateLetterboxPanel(canvasObject.transform, "Bottom");
+
+            UpdateLetterboxLayout();
+        }
+
+        private Image CreateLetterboxPanel(Transform parent, string panelName)
+        {
+            GameObject panel = new GameObject(
+                panelName,
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(Image));
+            panel.transform.SetParent(parent, worldPositionStays: false);
+
+            Image image = panel.GetComponent<Image>();
+            image.color = Color.black;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private void UpdateLetterboxLayout()
+        {
+            if (_letterboxCanvas == null)
+                return;
+
+            Rect gameplay = GetGameplayViewport();
+            SetPanelAnchors(_letterboxLeft, 0f, 0f, gameplay.x, 1f);
+            SetPanelAnchors(_letterboxRight, gameplay.xMax, 0f, 1f, 1f);
+            SetPanelAnchors(_letterboxTop, gameplay.x, gameplay.yMax, gameplay.xMax, 1f);
+            SetPanelAnchors(_letterboxBottom, gameplay.x, 0f, gameplay.xMax, gameplay.y);
+        }
+
+        private static void SetPanelAnchors(Image panel, float minX, float minY,
+            float maxX, float maxY)
+        {
+            if (panel == null)
+                return;
+
+            RectTransform rect = panel.rectTransform;
+            rect.anchorMin = new Vector2(minX, minY);
+            rect.anchorMax = new Vector2(maxX, maxY);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        private Rect GetGameplayViewport()
+        {
+            int width = Screen.width;
+            int height = Screen.height;
+            if (width <= 0 || height <= 0)
+                return new Rect(0f, 0f, 1f, 1f);
+
+            float screenAspect = width / (float)height;
+            if (screenAspect > GameplayAspect)
+            {
+                float viewportWidth = GameplayAspect / screenAspect;
+                return new Rect((1f - viewportWidth) * 0.5f, 0f, viewportWidth, 1f);
+            }
+
+            float viewportHeight = screenAspect / GameplayAspect;
+            return new Rect(0f, (1f - viewportHeight) * 0.5f, 1f, viewportHeight);
+        }
+
+        private Rect GetSplitViewport(bool isSecondViewport, bool split = true)
+        {
+            Rect gameplayViewport = GetGameplayViewport();
+            if (!split)
+                return gameplayViewport;
+
+            float halfWidth = gameplayViewport.width * 0.5f;
+            float x = gameplayViewport.x + (isSecondViewport ? halfWidth : 0f);
+            return new Rect(x, gameplayViewport.y, halfWidth, gameplayViewport.height);
+        }
+
+        private void UpdateDividerLayout()
+        {
+            _lastScreenWidth = Screen.width;
+            _lastScreenHeight = Screen.height;
+            if (splitDivider == null)
+                return;
+
+            Rect gameplayViewport = GetGameplayViewport();
+            float centerX = gameplayViewport.x + gameplayViewport.width * 0.5f;
+            splitDivider.anchorMin = new Vector2(centerX, gameplayViewport.y);
+            splitDivider.anchorMax = new Vector2(centerX, gameplayViewport.yMax);
+            splitDivider.offsetMin = new Vector2(splitDivider.offsetMin.x, 0f);
+            splitDivider.offsetMax = new Vector2(splitDivider.offsetMax.x, 0f);
         }
 
         private void PublishModeChanged(CameraViewMode previous, CameraViewMode next)

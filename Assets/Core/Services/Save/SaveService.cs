@@ -225,10 +225,29 @@ namespace SenacJam.Core.Services.Save
         private bool TryLoadCompatible(ReadFile read, out SaveData data)
         {
             data = null;
-            if (!read(out string json, out _)) return false;
-            return SaveSerializer.TryDeserialize(json, out data, out _) &&
-                   string.Equals(data.sceneId, _sceneId, StringComparison.Ordinal) &&
-                   (_restoreValidator == null || _restoreValidator(data));
+            if (!read(out string json, out _))
+                return false;
+
+            if (!SaveSerializer.TryDeserialize(json, out data, out string validationError))
+            {
+                Debug.LogWarning($"[SaveService] Save rejeitado: {validationError}");
+                return false;
+            }
+
+            if (!string.Equals(data.sceneId, _sceneId, StringComparison.Ordinal))
+            {
+                Debug.LogWarning(
+                    $"[SaveService] Save rejeitado: cena '{data.sceneId}' não corresponde a '{_sceneId}'.");
+                return false;
+            }
+
+            if (_restoreValidator != null && !_restoreValidator(data))
+            {
+                Debug.LogWarning("[SaveService] Save rejeitado: snapshot incompatível com o estado atual da cena.");
+                return false;
+            }
+
+            return true;
         }
     }
 }

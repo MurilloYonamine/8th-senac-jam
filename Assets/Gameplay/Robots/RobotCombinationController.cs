@@ -21,6 +21,9 @@ namespace SenacJam.Gameplay.Robots
         [SerializeField] private RobotCombinationAnimation combinationAnimation;
         [SerializeField, Min(0f)] private float combineDistance = 2f;
         [SerializeField, Min(0f)] private float combineDuration = 15f;
+        [Header("Posição quando combinado")]
+        [SerializeField, Tooltip("Deslocamento local do Robô V em relação ao Robô A. Pode ser alterado durante o Play Mode.")]
+        private Vector3 combinedPositionOffset;
         [SerializeField] private UnityEvent onCombined = new UnityEvent();
         [SerializeField] private UnityEvent onSeparated = new UnityEvent();
 
@@ -97,6 +100,9 @@ namespace SenacJam.Gameplay.Robots
 
             if (!_isAnimating && _session.Tick(Time.deltaTime))
                 Separate();
+
+            if (!_isAnimating && _session.IsCombined && combinationAnimation != null)
+                combinationAnimation.SetCombinedPositionOffset(robotA, robotV, combinedPositionOffset);
         }
 
         public void Configure(InputActionAsset actions, Transform robotATransform, Transform robotVTransform)
@@ -136,7 +142,7 @@ namespace SenacJam.Gameplay.Robots
 
             _isAnimating = true;
             AnimationStateChanged?.Invoke(true);
-            if (!combinationAnimation.PlayCombine(robotA, robotV))
+            if (!combinationAnimation.PlayCombine(robotA, robotV, combinedPositionOffset))
             {
                 _isAnimating = false;
                 AnimationStateChanged?.Invoke(false);
